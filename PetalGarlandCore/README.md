@@ -19,5 +19,12 @@ Foundation only, no UI. Lives outside `ios/` (Alfred wires it into the app targe
 - `Sources/levelgen`: regenerates the levels (`swift run -c release levelgen Sources/PetalGarlandCore/Resources/spring-cottage.json`).
 - `Tests/`: `swift test` (about 30 s; the level test re-solves all 30 levels).
 
-## Not in batch 1
+## Batch 2 (meta layer, logic only; Alfred wires the system APIs)
+- `Save.swift`: `SaveData` (stars, inventory, purchases, settings, streak, badges) with `merged(with:)` for iCloud KVS: never lowers progress, purchases union, settings last-writer-wins.
+- `Economy.swift`: daily refill (10/3/1), spend, every-10-levels spool, StoreKit product IDs + replay-safe `apply` (Restore Purchases), shop buttons (max 4), companion unlocks.
+- `Achievements.swift`: badges (11 of 24 named in CONCEPT.md), one payout each, Game Center achievement/leaderboard IDs and report values.
+- `Daily.swift`: Daily Bouquet seed/kind, streak with freezes (one per 7 dailies).
+- `Notifications.swift`: opt-in local reminder plan (quiet hours, one a day, max 3 pending, then silence).
+
+## Not yet built
 Mystery buds, vine-locked, frozen, bees, knots, timers, economy/shop, UI.
