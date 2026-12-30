@@ -1,0 +1,103 @@
+import Foundation
+
+/// Small deterministic RNG so a seed always yields the same level.
+public struct SplitMix64: RandomNumberGenerator {
+    var state: UInt64
+    public init(seed: UInt64) { state = seed }
+    public mutating func next() -> UInt64 {
+        state &+= 0x9E3779B97F4A7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58476D1CE4E5B9
+        z = (z ^ (z >> 27)) &* 0x94D049BB133111EB
+        return z ^ (z >> 31)
+    }
+}
+
+public struct LevelSpec: Sendable {
+    public var id: Int
+    public var name: String
+    public var capacity: Int
+    public var species: [Flower]      // palette to draw from
+    public var onBoard: Int           // coloured spools on the opening board
+    public var queued: Int            // coloured spools that swing in later
+    public var emptySpools: Int       // plain grey spools (>= 1 keeps empty space)
+    public var ordered: Bool          // customer pattern order
+    public var minPar: Int
+    public var maxPar: Int
+    public init(id: Int, name: String, capacity: Int, species: [Flower], onBoard: Int, queued: Int,
+                emptySpools: Int, ordered: Bool, minPar: Int = 0, maxPar: Int = 40) {
+        self.id = id; self.name = name; self.capacity = capacity; self.species = species
+        self.onBoard = onBoard; self.queued = queued; self.emptySpools = emptySpools
+        self.ordered = ordered; self.minPar = minPar; self.maxPar = maxPar
+    }
+}
+
+public enum Generator {
+    /// Builds a random level, keeps it only if the solver proves it solvable without the extra spool
+    /// and par falls in range. Deterministic for a given seed.
+    public static func generate(_ spec: LevelSpec, seed: UInt64, attempts: Int = 400) -> LevelData? {
+        var rng = SplitMix64(seed: seed &* 1_000_003 &+ UInt64(spec.id))
+        for _ in 0..<attempts {
+            let total = spec.onBoard + spec.queued
+            // Targets: first fill with distinct species, then repeat species (needed for patterns like rose, daisy, rose).
+            var targets: [Flower] = []
+            var pal = spec.species.shuffled(using: &rng)
+            while targets.count < total {
+                if pal.isEmpty { pal = spec.species.shuffled(using: &rng) }
+                targets.append(pal.removeFirst())
+            }
+            targets.shuffle(using: &rng)
+            let cap = spec.capacity
+            let boardTargets = Array(targets[0..<spec.onBoard])
+            let queueTargets = Array(targets[spec.onBoard...])
+            // Queued spools arrive full of mixed flowers; the board holds the rest.
+            var pool: [Flower] = targets.flatMap { Array(repeating: $0, count: cap) }
+            pool.shuffle(using: &rng)
+            var queue: [Cord] = []
+            for t in queueTargets {
+                let fl = Array(pool.prefix(cap)); pool.removeFirst(cap)
+                queue.append(Cord(kind: .colored, target: t, capacity: cap, flowers: fl))
+            }
+            // Deal the remaining flowers onto the coloured board spools + some plain ones, random heights.
+            var board: [Cord] = boardTargets.map { Cord(kind: .colored, target: $0, capacity: cap) }
+            let plainCount = spec.emptySpools
+            let plainFill = max(0, plainCount - 1)   // leave at least one plain spool completely empty
+            for _ in 0..<plainFill { board.append(Cord(kind: .plain, capacity: cap)) }
+            var targetsIdx = Array(board.indices)
+            for f in pool {
+                targetsIdx = targetsIdx.filter { board[$0].space > 0 }
+                guard let i = targetsIdx.randomElement(using: &rng) else { break }
+                board[i].flowers.append(f)
+            }
+            if !pool.isEmpty && board.allSatisfy({ $0.space == 0 }) && pool.count > 0 {
+                // couldn't place everything without using the empty spool
+                if board.map({ $0.flowers.count }).reduce(0, +) < pool.count { continue }
+            }
+            board.append(Cord(kind: .plain, capacity: cap))  // the guaranteed empty spool
+            board.shuffle(using: &rng)
+            // Skip boards that start already complete or with a ready spool.
+            if board.contains(where: { $0.isReady }) { continue }
+            var order: [Flower] = []
+            if spec.ordered { order = targets.shuffled(using: &rng) }
+            var level = LevelData(id: spec.id, name: spec.name, capacity: cap, cords: board, queue: queue, order: order)
+            if level.makeState().resolveProbe() { continue }
+            switch Solver.solve(level.makeState(), allowExtra: false, maxNodes: 40_000) {
+            case .solved(let p):
+                let par = p.count
+                guard par >= spec.minPar, par <= spec.maxPar else { continue }
+                level.par = par
+                return level
+            default: continue
+            }
+        }
+        return nil
+    }
+}
+
+extension BoardState {
+    /// True if resolving the opening board would instantly complete something (we avoid these).
+    func resolveProbe() -> Bool {
+        var s = self
+        return !s.resolve().isEmpty
+    }
+}
