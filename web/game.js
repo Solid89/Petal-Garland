@@ -35,9 +35,9 @@
   var pitch = 50, flSize = 42;
   var THEMES = ['blush', 'cocoa', 'sky', 'pine'], SWATCH = { blush: '#f0a0b0', cocoa: '#7a4c34', sky: '#8fb4e3', pine: '#7fa186' };
   // Rope colour = the colour of its spool (sampled from the spool art).
-  var SPOOL_COL = { rose: '#cb4036', daisy: '#e0cdb0', sunflower: '#e5b237', tulip: '#e18088', lavender: '#8d5ea5', marigold: '#e27c2f',
-                    iris: '#694375', cherry: '#e4a8a3', protea: '#de6a5a', orchid: '#c75478', peony: '#e5a4a8', trumpet: '#e1c695' };
-  var PLAIN_COL = '#a29c96', BONUS_COL = '#ddd6ce', ORDER_COL = '#ce9532';
+  // Pot colours (sampled from the pot art); the rope hanging under a pot is recoloured to match.
+  var POT_HEX = {"rose": "#d22b2e", "daisy": "#e4d2b2", "sunflower": "#eca404", "tulip": "#ee576d", "lavender": "#9762c0", "marigold": "#ef6e09", "iris": "#625bc7", "cherry": "#ea7e88", "protea": "#f35d46", "orchid": "#ca2f76", "peony": "#e84e73", "trumpet": "#d8c096", "white-blank": "#eee8e0", "grey-plain": "#898888", "gold-heart": "#d88b02", "terracotta": "#d06124"};
+  var PLAIN_COL = POT_HEX['grey-plain'], BONUS_COL = POT_HEX['white-blank'], ORDER_COL = POT_HEX['gold-heart'];
   var WORDS = ['Nice!', 'Great!', 'Excellent!', 'Amazing!', 'Incredible!'];
 
   var board = $('board'), layer = $('layer');
@@ -46,15 +46,13 @@
   function img(src, cls) { var im = document.createElement('img'); im.src = src; if (cls) im.className = cls; return im; }
   // Hidden mystery buds show as a green bud; frozen flowers as the snowflake flower (species unknown until they thaw).
   function flowerArt(f, hidden, frozen) { return frozen ? art('04-snowflake-flower') : (hidden ? art('04-bud-green') : art('04-flower-' + E.FLOWERS[f])); }
-  function spoolArt(c) {
-    if (c.kind === 'colored') return art('03-spool-' + E.FLOWERS[c.target]);
-    if (c.kind === 'order') return art('03-spool-gold-heart');
-    return art(c.kind === 'bonus' ? '03-spool-white' : '03-spool-grey');
+  function potKey(c) {
+    if (c.kind === 'colored') return E.FLOWERS[c.target];
+    return c.kind === 'order' ? 'gold-heart' : (c.kind === 'bonus' ? 'white-blank' : 'grey-plain');
   }
-  function cordColor(c) {
-    if (c.kind === 'colored') return SPOOL_COL[E.FLOWERS[c.target]];
-    return c.kind === 'order' ? ORDER_COL : (c.kind === 'bonus' ? BONUS_COL : PLAIN_COL);
-  }
+  function bqKey(item) { return item.kind === 'order' ? 'gold-heart-roses' : item.species !== undefined ? E.FLOWERS[item.species] : 'gold-heart-roses'; }
+  function spoolArt(c) { return art('pv-pot-' + potKey(c)); }            // (kept name: the pot on the shelf)
+  function cordColor(c) { return POT_HEX[potKey(c)]; }
   function mix(hex, t) {     // lighten towards white
     var n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
     function m(v) { return Math.round(v + (255 - v) * t); }
@@ -117,7 +115,7 @@
   }
 
   // ---- screens ----
-  function show(id) { ['title', 'game', 'levels'].forEach(function (s) { $(s).classList.toggle('hidden', s !== id); }); }
+  function show(id) { ['title', 'game', 'levels', 'map'].forEach(function (s) { $(s).classList.toggle('hidden', s !== id); }); }
   function buildLevels() {
     [['grid', LEVELS], ['grid2', PREVIEWS.filter(function (l) { return l.id < 90; })], ['grid3', PREVIEWS.filter(function (l) { return l.id >= 90; })]].forEach(function (pair) {
       var g = $(pair[0]); g.innerHTML = '';
@@ -147,26 +145,17 @@
   }
 
   // ---- placard (leather, dashed sockets; fabric flowers are sewn in as ropes complete) ----
-  function socketFlower(item) {
-    var f = div('sfl');
-    if (item.kind === 'order') {
-      var n = item.pattern.length;
-      item.pattern.forEach(function (fl, i) {
-        var im = img(flowerArt(fl)), a = (i / n) * Math.PI * 2 - Math.PI / 2;
-        im.style.width = im.style.height = '56%'; im.style.left = (50 + Math.cos(a) * 24 - 28) + '%'; im.style.top = (50 + Math.sin(a) * 24 - 28) + '%'; f.appendChild(im);
-      });
-    } else f.appendChild(img(flowerArt(item.species)));
-    return f;
-  }
+  function socketFlower(item) { var f = div('bq'); f.appendChild(img(art('pv-bq-' + bqKey(item)))); return f; }
+  var PL = window.PG_PLACARDS || {};
   function renderPlacard() {
     var total = game.state.total, box = $('sockets'); box.innerHTML = '';
-    var avail = Math.min(740, innerWidth) - 24 - 20, size = Math.max(24, Math.min(54, Math.floor((avail - (total - 1) * 6) / total)));
-    box.style.setProperty('--sock', size + 'px');
-    for (var i = 0; i < total; i++) {
-      var s = div('sock'); s.dataset.i = i;
+    var k = Math.max(2, Math.min(6, total)), spec = PL[k], W = Math.min(innerWidth - 40, { 2: 150, 3: 185, 4: 230, 5: 270, 6: 310 }[k]);
+    var pe = $('placard'); pe.style.width = W + 'px'; pe.style.height = Math.round(W * spec.size[1] / spec.size[0]) + 'px'; $('plImg').src = art('pv-placard-' + k);
+    spec.boxes.forEach(function (bx, i) {
+      var s = div('sock'); s.dataset.i = i; s.style.left = (bx[0] * 100) + '%'; s.style.top = (bx[1] * 100) + '%'; s.style.width = (bx[2] * 100) + '%'; s.style.height = (bx[3] * 100) + '%';
       if (placardItems[i]) s.appendChild(socketFlower(placardItems[i]));
       box.appendChild(s);
-    }
+    });
     placardReserved = placardItems.filter(Boolean).length;
     updateTab();
   }
@@ -175,11 +164,11 @@
   // ---- board ----
   function layoutFor(n, capMax) {
     var w = board.clientWidth, h = board.clientHeight;
-    var maxCols = Math.max(1, Math.floor((w + 4) / 70)), rows = Math.ceil(n / maxCols), per = Math.ceil(n / rows);
-    var rowH = (h - 6 - (rows - 1) * 14) / rows, H1 = 110 + capMax * 46;
-    var uW = ((w + 4) / per - 4) / 66, uH = rowH / H1;
-    var u = Math.max(0.62, Math.min(1.55, uW, uH));
-    return { rows: rows, per: per, u: u, pitch: 46 * u, fl: Math.round(40 * u) };
+    var maxCols = Math.max(1, Math.floor((w + 4) / 62)), rows = Math.ceil(n / maxCols), per = Math.ceil(n / rows);
+    var rowH = (h - 6 - (rows - 1) * 10) / rows, H1 = 146 + capMax * 38;
+    var uW = ((w + 4) / per - 4) / 62, uH = rowH / H1;
+    var u = Math.max(0.55, Math.min(1.5, uW, uH));
+    return { rows: rows, per: per, u: u, pitch: 38 * u, fl: Math.round(34 * u) };
   }
   var lay0 = { u: 1 };
   function buildCol(i, o) {
@@ -194,8 +183,11 @@
       col.appendChild(pat);
     }
     col.appendChild(img(spoolArt(c), 'spool'));
-    var cord = div('cord' + (c.kind === 'bonus' ? ' bonus' : ''));
-    cord.style.height = Math.round(22 * lay0.u + (c.capacity - 1) * pitch + flSize * 0.78) + 'px'; setRope(cord, cordColor(c));
+    var cord = div('cord'), key = potKey(c), u = lay0.u, tT = Math.round(52 * u + (c.capacity - 1) * pitch), tH = Math.round(26 * u * 161 / 62);
+    cord.style.height = (tT + tH) + 'px';
+    cord.appendChild(img(art('pv-peg-' + key), 'peg'));
+    var rope = div('rope'); rope.style.top = Math.round(66 * u) + 'px'; rope.style.height = Math.max(0, tT + Math.round(12 * u) - Math.round(66 * u)) + 'px'; rope.style.backgroundImage = 'url(' + art('pv-rope-' + key) + ')'; cord.appendChild(rope);
+    var tas = img(art('pv-tassel-' + key), 'tassel'); tas.style.top = tT + 'px'; cord.appendChild(tas);
     c.flowers.forEach(function (f, k) {
       var fl = div('fl'); fl.style.setProperty('--k', k); fl.dataset.slot = i; fl.dataset.idx = k;
       if (sel && sel.slot === i && k >= sel.idx) fl.classList.add('sel');
@@ -263,11 +255,11 @@
 
   // ---- physics: a bunch hangs from its first flower, sways, and is joined by a rope in its source colour ----
   // No rope above the top flower; a short tail hangs below the last one.
-  function makeGhost(flowers, pos, ropeHex, hiddenFlags) {
+  function makeGhost(flowers, pos, ropeKey, hiddenFlags) {
     var g = { nodes: [], ropes: [], mode: 'hold', ptr: null, targets: null, done: null, t0: 0, raf: 0 };
     var N = g.nodes, i;
     flowers.forEach(function () {
-      var r = div('gcord'); r.style.zIndex = 1; setRope(r, ropeHex || PLAIN_COL); layer.appendChild(r); g.ropes.push(r);
+      var r = div('gcord'); r.style.zIndex = 1; r.style.setProperty('--rw', (11.7 * lay0.u).toFixed(1) + 'px'); r.style.backgroundImage = 'url(' + art('pv-ropeh-' + (ropeKey || 'grey-plain')) + ')'; layer.appendChild(r); g.ropes.push(r);
     });
     flowers.forEach(function (f, i) {
       var el = div('gf'); el.style.zIndex = 100 - i; el.style.width = el.style.height = flSize + 'px';
@@ -433,7 +425,7 @@
       var sprites = Array.prototype.slice.call(col.querySelectorAll('.fl')).map(function (el, i) {
         var r = el.getBoundingClientRect(), g = div('gf'); g.style.width = g.style.height = r.width + 'px'; g.style.zIndex = 90 - i;
         g.appendChild(img(flowerArt(cord.flowers[i]))); layer.appendChild(g); el.classList.add('hide');
-        return { g: g, w: r.width, x0: r.left + r.width / 2, y0: r.top + r.height / 2, c: cord.kind === 'order' ? SPOOL_COL[E.FLOWERS[cord.flowers[i]]] : hex, i: i };
+        return { g: g, w: r.width, x0: r.left + r.width / 2, y0: r.top + r.height / 2, c: cord.kind === 'order' ? POT_HEX[E.FLOWERS[cord.flowers[i]]] : hex, i: i };
       });
       later(260, function () { if (cordEl) cordEl.classList.add('rewind'); });
       var dur = 620 + sprites.length * 50;
@@ -448,30 +440,30 @@
         });
       }, function () {
         sprites.forEach(function (s) { s.g.remove(); });
-        // 3. spool leaves its shelf, a queued spool swings in
-        var sr2 = spoolEl.getBoundingClientRect(), sp = div('sp'); sp.appendChild(img(spoolArt(cord))); layer.appendChild(sp);
+        // 3. the flowers fill the pot, which glows and grows toward the player
+        var sr2 = spoolEl.getBoundingClientRect(), sp = div('sp'), w0 = sr2.width, item = cord.kind === 'order' ? { kind: 'order', pattern: cord.pattern } : { kind: 'colored', species: cord.target };
+        sp.style.width = w0 + 'px'; sp.appendChild(img(art('pv-bq-' + bqKey(item)))); layer.appendChild(sp);
         spoolEl.style.visibility = 'hidden'; if (cordEl) cordEl.style.display = 'none';
-        var x0 = sr2.left + sr2.width / 2, y0 = sr2.top + sr2.height / 2, w0 = sr2.width;
+        var ax = sr2.left + sr2.width / 2, ay = sr2.bottom;
+        function put(x, y, sc, rot) { sp.style.transform = 'translate(' + (x - w0 / 2) + 'px,' + y + 'px) translateY(-100%) scale(' + sc.toFixed(3) + ') rotate(' + (rot || 0).toFixed(1) + 'deg)'; }
+        put(ax, ay, 1);
         delete override[slot]; refreshCol(slot, { swing: true, intro: true, delay: 0.45 });
-        // 4. fly to the placard, hover under the socket
-        var sk = socketRect(sock.i), tx = sk.x, ty = sk.y + sk.h / 2 + 118;
-        tween(600, function (t) {
-          var e = ease(t), x = x0 + (tx - x0) * e, y = y0 + (ty - y0) * e - Math.sin(t * Math.PI) * 36, sc = 1.18 - 0.12 * e;
-          sp.style.transform = 'translate(' + (x - 25) + 'px,' + (y - 30) + 'px) scale(' + sc.toFixed(2) + ') rotate(' + (Math.sin(t * Math.PI * 2) * 8).toFixed(1) + 'deg)';
-        }, function () {
-          // 5. thread unwinds up into the socket while the flower is sewn in from the stem up
-          var th = div('thread'); setRope(th, hex); layer.appendChild(th);
-          var baseY = ty - 38, topY = sk.y + sk.h / 2;
-          var sfl = socketFlower(cord.kind === 'order' ? { kind: 'order', pattern: cord.pattern } : { kind: 'colored', species: cord.target });
-          sfl.classList.add('grow'); sk.el.appendChild(sfl);
-          tween(520, function (t) {
-            var h = (baseY - topY) * ease(t); th.style.left = tx + 'px'; th.style.top = (baseY - h) + 'px'; th.style.height = h + 'px';
-          }, function () {
-            placardItems[sock.i] = cord.kind === 'order' ? { kind: 'order', pattern: cord.pattern } : { kind: 'colored', species: cord.target };
-            var ring = div('ring'); sk.el.appendChild(ring); setTimeout(function () { ring.remove(); }, T(650));
-            var tab = $('pTab'); updateTab(); tab.classList.remove('tick'); void tab.offsetWidth; tab.classList.add('tick');
-            petals(tx, sk.y);
-            tween(260, function (t) { sp.style.opacity = String(1 - t); th.style.opacity = String(1 - t); }, function () { sp.remove(); th.remove(); end(); });
+        var sk = socketRect(sock.i), sw = sk.el.getBoundingClientRect(), sx = sw.left + sw.width / 2, sy = sw.bottom, sScale = (sw.width * 1.28) / w0, gy = ay - 24;
+        sp.classList.add('aura');
+        tween(520, function (t) { var e = ease(t); put(ax, ay + (gy - ay) * e, 1 + 0.85 * e + Math.sin(t * Math.PI) * 0.12, Math.sin(t * Math.PI * 2) * 4); }, function () {
+          // 4. ...then shrinks and flies into its socket on the placard, flowers rising above it
+          later(180, function () {
+            tween(640, function (t) {
+              var e = ease(t), x = ax + (sx - ax) * e, y = gy + (sy - gy) * e - Math.sin(t * Math.PI) * 40, sc = 1.85 + (sScale - 1.85) * e;
+              put(x, y, sc, Math.sin(t * Math.PI * 2) * 6);
+            }, function () {
+              // 5. it settles into the socket; ring, counter tick
+              placardItems[sock.i] = item;
+              if (sk.el.classList && sk.el.classList.contains('sock')) { sk.el.appendChild(socketFlower(item)); var ring = div('ring'); sk.el.appendChild(ring); setTimeout(function () { ring.remove(); }, T(650)); }
+              var tab = $('pTab'); updateTab(); tab.classList.remove('tick'); void tab.offsetWidth; tab.classList.add('tick');
+              petals(sx, sw.top);
+              sp.remove(); end();
+            });
           });
         });
       });
@@ -479,7 +471,7 @@
   }
   function reserveSocket() { var i = placardReserved++; return { i: i }; }
   function socketRect(i) {
-    var el = document.querySelector('.sock[data-i="' + i + '"]') || $('sockets'), r = el.getBoundingClientRect();
+    var all = document.querySelectorAll('.sock'), el = all.length ? all[Math.min(i, all.length - 1)] : $('sockets'), r = el.getBoundingClientRect();
     return { el: el, x: r.left + r.width / 2, y: r.top + r.height / 2, h: r.height };
   }
   function checkWin() {
@@ -556,7 +548,7 @@
       var cord = game.state.slots[drag.slot], n = cord ? cord.flowers.length - drag.idx : 0, pos = n > 0 ? centres(drag.slot, drag.idx, n) : null;
       if (pos) {
         drag.moved = true; sel = null; clearHint();
-        drag.n = n; drag.ghost = makeGhost(cord.flowers.slice(drag.idx), pos, cordColor(cord), cord.hidden.slice(drag.idx));
+        drag.n = n; drag.ghost = makeGhost(cord.flowers.slice(drag.idx), pos, potKey(cord), cord.hidden.slice(drag.idx));
         drag.ghost.ptr = { x: pos[0].x, y: pos[0].y };
         document.querySelectorAll('.fl[data-slot="' + drag.slot + '"]').forEach(function (e) { if (+e.dataset.idx >= drag.idx) e.classList.add('dragging'); });
       }
@@ -617,18 +609,46 @@
     var b = document.createElement('button'); b.dataset.t = t; b.setAttribute('aria-label', t + ' theme'); b.style.background = SWATCH[t];
     b.onclick = function () { setTheme(t); }; $('themes').appendChild(b);
   });
-  $('themeBtn').onclick = function () { setTheme(THEMES[(THEMES.indexOf(save.theme || 'blush') + 1) % THEMES.length]); toast(save.theme.charAt(0).toUpperCase() + save.theme.slice(1) + ' theme'); };
+  $('themeBtn').onclick = function () { cycleTheme(); };
   setTheme(save.theme || 'blush');
 
-  // ---- nav ----
+  // ---- home + map ----
+  function showHome() { $('play').textContent = 'Level ' + firstOpen(); show('title'); }
+  function buildMap() {
+    var inner = $('mapInner'); inner.innerHTML = ''; var N = LEVELS.length, step = 96, H = N * step + 300, cur = firstOpen();
+    inner.style.height = H + 'px';
+    var sg = div('msign'); sg.style.top = (H - 150) + 'px'; sg.appendChild(img(art('pv-m-sign'))); sg.firstChild.style.width = '100%'; inner.appendChild(sg);
+    LEVELS.forEach(function (l, i) {
+      var side = i % 2 ? 1 : -1, nd = div('node' + (l.id === cur ? ' cur' : '')), y = H - 250 - i * step;
+      nd.style.left = (50 + side * 24) + '%'; nd.style.top = y + 'px';
+      nd.appendChild(img(art('pv-m-cement-base'), 'cb')); nd.appendChild(img(art('pv-pot-' + E.FLOWERS[(i % 12) + 1]), 'pt'));
+      var nb = document.createElement('b'); nb.textContent = l.id; nd.appendChild(nb);
+      var st = save.stars[l.id] || 0; if (st) { var si = document.createElement('i'); si.textContent = '\u2605'.repeat(st); nd.appendChild(si); }
+      if (l.id === cur) nd.appendChild(img(art('pv-m-flower-marker'), 'mk'));
+      nd.onclick = function () { start(l.id); };
+      inner.appendChild(nd);
+      if (l.id % 10 === 0) {                                  // star bonus garden bed beside every 10th level; opens once that level is cleared
+        var open = !!save.stars[l.id], bed = div('mbed' + (open ? '' : ' lock')); bed.style.left = '50%'; bed.style.top = (y - 14) + 'px';
+        bed.appendChild(img(art(open ? 'pv-m-star-bed' : 'pv-m-lock-bed')));
+        bed.onclick = function () { toast(open ? 'Bonus garden: one harder side level (1 rope + 3 hints + 10 undos + a seed). Not built yet.' : 'Clear level ' + l.id + ' to open this bonus garden.'); };
+        inner.appendChild(bed);
+      }
+    });
+    $('mapSub').textContent = 'Level ' + cur + ' of ' + N;
+  }
+  function openMap() { buildMap(); show('map'); var c = $('mapInner').querySelector('.node.cur'), sc = $('mapScroll'); if (c) sc.scrollTop = Math.max(0, c.offsetTop - sc.clientHeight * 0.55); }
+  function cycleTheme() { setTheme(THEMES[(THEMES.indexOf(save.theme || 'blush') + 1) % THEMES.length]); toast(save.theme.charAt(0).toUpperCase() + save.theme.slice(1) + ' theme'); }
+  function soon(what) { return function () { toast(what + ' isn\u2019t built in this preview yet.'); }; }
   $('play').onclick = function () { start(firstOpen()); };
-  $('levelsBtn').onclick = function () { buildLevels(); show('levels'); };
-  $('closeLevels').onclick = function () { show(game ? 'game' : 'title'); };
-  $('back').onclick = function () { buildLevels(); show('levels'); };
+  $('navMap').onclick = openMap; $('levelsBtn').onclick = function () { buildLevels(); show('levels'); };
+  $('closeLevels').onclick = function () { if (game && !$('game').classList.contains('hidden')) show('game'); else showHome(); };
+  $('back').onclick = showHome; $('mapHome').onclick = showHome;
+  $('homeGear').onclick = cycleTheme; $('mapGear').onclick = cycleTheme;
+  [['navShop', 'Shop'], ['navAlbum', 'Album'], ['navDaily', 'Daily Bouquet'], ['navGift', 'Gift'], ['mShop', 'Shop'], ['mAlbum', 'Album'], ['mDaily', 'Daily Bouquet'], ['mGift', 'Gift']].forEach(function (p) { $(p[0]).onclick = soon(p[1]); });
   $('next').onclick = function () { start(game.level.id + 1); };
   $('replay').onclick = function () { start(game.level.id); };
-  $('winLevels').onclick = function () { $('win').classList.add('hidden'); buildLevels(); show('levels'); };
-  buildLevels();
+  $('winLevels').onclick = function () { $('win').classList.add('hidden'); openMap(); };
+  buildLevels(); showHome();
   var m = /#L(\d+)$/.exec(location.hash); if (m) start(+m[1]);
   window.__pg = { get game() { return game; }, E: E, tryMove: tryMove, save: save, busy: function () { return busy; }, get placard() { return placardItems; } };
 })();

@@ -8,30 +8,63 @@
 </head>
 <body data-theme="blush">
 <div id="app">
-  <section id="title" class="screen">
+  <section id="title" class="screen home">
+    <div class="hbar">
+      <div class="avatar"><img src="art/pv-bq-daisy.png" alt=""><span id="hName">Gardener</span></div>
+      <button class="chip" id="homeGear" aria-label="Settings"><img src="art/pv-btn-gear.png" alt=""></button>
+    </div>
+    <div class="hscene">
+      <img class="h-tree" src="art/pv-m-tree.png" alt="">
+      <img class="h-cottage" src="art/pv-m-cottage.png" alt="">
+      <img class="h-fence" src="art/pv-m-fence.png" alt="">
+      <img class="h-tulips" src="art/pv-m-tulips.png" alt="">
+      <img class="h-grass" src="art/pv-m-grass-tuft.png" alt="">
+      <img class="h-fox" src="art/10-companion-fox.png" alt="">
+      <img class="h-bee" src="art/pv-m-bee.png" alt="">
+      <img class="h-bfly" src="art/pv-m-butterfly.png" alt="">
+    </div>
     <img class="logo" src="art/16-logo-petal-garland.png" alt="Petal Garland">
-    <img class="fox" src="art/10-companion-fox.png" alt="">
-    <button class="big" id="play">Play</button>
+    <button class="big" id="play">Level 1</button>
+    <div class="nav">
+      <button class="nb" id="navMap"><img src="art/pv-m-dirt-trail.png" alt=""><b>Map</b></button>
+      <button class="nb" id="navShop"><img src="art/pv-m-btn-shop.png" alt=""><b>Shop</b></button>
+      <button class="nb" id="navAlbum"><img src="art/pv-m-btn-album.png" alt=""><b>Album</b></button>
+      <button class="nb" id="navDaily"><img src="art/pv-m-btn-daily.png" alt=""><b>Daily</b></button>
+      <button class="nb" id="navGift"><img src="art/pv-m-btn-gift.png" alt=""><b>Gift</b></button>
+    </div>
     <div class="themes" id="themes"></div>
-    <button class="link" id="levelsBtn">Levels</button>
-    <p class="note">Web preview. All 30 Spring Cottage levels are open for testing.</p>
+    <button class="link" id="levelsBtn">Test levels (buds + frozen previews)</button>
+    <p class="note">Web preview. Shop, Album, Daily, Gift: not built yet.</p>
+  </section>
+  <section id="map" class="screen hidden">
+    <header>
+      <button class="chip" id="mapHome" aria-label="Home"><img src="art/pv-btn-home.png" alt=""></button>
+      <div class="title"><b>Spring Cottage</b><span id="mapSub"></span></div>
+      <button class="chip" id="mapGear" aria-label="Settings"><img src="art/pv-btn-gear.png" alt=""></button>
+    </header>
+    <div id="mapScroll"><div id="mapInner"></div></div>
+    <div class="nav mapnav">
+      <button class="nb" id="mShop"><img src="art/pv-m-btn-shop.png" alt=""><b>Shop</b></button>
+      <button class="nb" id="mAlbum"><img src="art/pv-m-btn-album.png" alt=""><b>Album</b></button>
+      <button class="nb" id="mDaily"><img src="art/pv-m-btn-daily.png" alt=""><b>Daily</b></button>
+      <button class="nb" id="mGift"><img src="art/pv-m-btn-gift.png" alt=""><b>Gift</b></button>
+    </div>
   </section>
   <section id="game" class="screen hidden">
     <header>
-      <button class="chip" id="back" aria-label="Levels">&#9776;</button>
+      <button class="chip" id="back" aria-label="Levels"><img src="art/pv-btn-home.png" alt=""></button>
       <div class="title"><b id="lvTitle"></b><span id="lvSub"></span></div>
-      <button class="chip" id="themeBtn" aria-label="Theme">&#127912;</button>
+      <button class="chip" id="themeBtn" aria-label="Settings"><img src="art/pv-btn-gear.png" alt=""></button>
     </header>
     <div id="banner" class="banner hidden"></div>
-    <div id="placard"><div id="pTab">0/0</div><div id="sockets"></div></div>
+    <div id="placard"><img id="plImg" alt=""><div id="sockets"></div><div id="pTab">0/0</div></div>
     <main id="board"></main>
     <div id="queue" class="queue"></div>
-    <div id="toast" class="toast"></div>
     <footer>
-      <button class="tool" id="undo" aria-label="Undo"><img src="art/07-button-undo.png" alt=""><i id="cUndo"></i></button>
-      <button class="tool" id="hint" aria-label="Hint"><img src="art/07-button-hint.png" alt=""><i id="cHint"></i></button>
+      <button class="tool" id="undo" aria-label="Undo"><img src="art/pv-btn-undo.png" alt=""><i id="cUndo"></i></button>
+      <button class="tool" id="hint" aria-label="Hint"><img src="art/pv-btn-hint.png" alt=""><i id="cHint"></i></button>
       <button class="tool" id="spool" aria-label="Add Spool"><img src="art/07-button-pink.png" alt=""><img class="over" src="art/03-spool-white.png" alt=""><i id="cSpool"></i></button>
-      <button class="tool" id="reset" aria-label="Reset"><img src="art/07-button-restart.png" alt=""></button>
+      <button class="tool" id="reset" aria-label="Reset"><img src="art/pv-btn-reset.png" alt=""></button>
     </footer>
   </section>
   <section id="levels" class="screen hidden">
@@ -44,6 +77,7 @@
     <button class="link" id="closeLevels">Close</button>
   </section>
   <div id="layer"><canvas id="fxc"></canvas></div>
+  <div id="toast" class="toast"></div>
   <div id="win" class="overlay hidden">
     <div class="card">
       <img src="art/06-burst-pink.png" class="burst" alt="">
@@ -56,6 +90,7 @@
 </div>
 <script src="engine.js"></script>
 <script src="levels.js"></script>
+<script src="placards.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

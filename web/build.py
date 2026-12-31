@@ -13,7 +13,7 @@ html = rd('index.html')
 css = inline_art(rd('style.css'))
 html = html.replace('<link rel="stylesheet" href="style.css">', '<style>\n' + css + '\n</style>')
 artjs = 'window.PG_ART=' + '{' + ','.join('"%s":"%s"' % (k, v) for k, v in art.items() if not k.startswith('bg-')) + '};'
-for tag, name in (('engine.js', 'engine.js'), ('levels.js', 'levels.js'), ('game.js', 'game.js')):
+for tag, name in (('engine.js', 'engine.js'), ('levels.js', 'levels.js'), ('placards.js', 'placards.js'), ('game.js', 'game.js')):
     body = rd(name)
     if name == 'engine.js': body = artjs + '\n' + body
     html = html.replace('<script src="%s"></script>' % tag, '<script>\n' + body.replace('</script>', '<\\/script>') + '\n</script>')
