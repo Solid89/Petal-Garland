@@ -25,7 +25,7 @@
     return s;
   }
   function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
-  var save = loadSave(); save.purchases = save.purchases || { starter: false, permanent: false, supporter: false, packs: 0 }; save.sets = save.sets || { par: {}, nu: {}, ns: {}, species: {} }; save.sets.thanks = save.sets.thanks || {}; save.blooms = save.blooms || 0; save.weekly = save.weekly || { done: {}, count: 0 }; save.endless = save.endless || { best: 0, run: 0 }; save.daily = save.daily || { last: null, current: 0, best: 0, freezes: 0, played: 0, secrets: 0, seen: {} }; persist();
+  var save = loadSave(); save.purchases = save.purchases || { starter: false, permanent: false, supporter: false, packs: 0 }; save.sets = save.sets || { par: {}, nu: {}, ns: {}, species: {} }; save.sets.thanks = save.sets.thanks || {}; save.blooms = save.blooms || 0; save.bonus = save.bonus || { done: {}, seeds: 0 }; save.weekly = save.weekly || { done: {}, count: 0 }; save.endless = save.endless || { best: 0, run: 0 }; save.daily = save.daily || { last: null, current: 0, best: 0, freezes: 0, played: 0, secrets: 0, seen: {} }; persist();
 
   // ---- state ----
   var game = null, sel = null, drag = null, hintTimer = null, strandTimer = null, toastT;
@@ -233,7 +233,7 @@
   }
   function updateHud() {
     var s = game.state;
-    $('lvTitle').textContent = game.level.id === DAILY_ID ? 'Daily Bouquet' : game.level.id === WEEKLY_ID ? 'Weekly Garland' : game.level.id === ENDLESS_ID ? game.level.name : 'Level ' + game.level.id;
+    $('lvTitle').textContent = game.level.id === DAILY_ID ? 'Daily Bouquet' : game.level.id === WEEKLY_ID ? 'Weekly Garland' : game.level.id === ENDLESS_ID || game.level.id === BONUS_ID ? game.level.name : 'Level ' + game.level.id;
     $('lvSub').textContent = 'Moves ' + game.moves + ' \u00b7 Par ' + game.level.par;
     $('cUndo').textContent = save.inv.undos; $('cHint').textContent = save.inv.hints; $('cSpool').textContent = hasPerm() ? '\u221e' : save.inv.spools;
     $('undo').classList.toggle('off', !game.history.length || save.inv.undos <= 0);
@@ -504,6 +504,7 @@
     if (daily) dInfo = completeDaily();
     else if (id === WEEKLY_ID) dInfo = completeWeekly();
     else if (id === ENDLESS_ID) dInfo = completeEndless();
+    else if (id === BONUS_ID) dInfo = completeBonus();
     else {
       if (game.moves <= game.level.par) save.sets.par[id] = 1;
       if (!undoneThisLevel) save.sets.nu[id] = 1;
@@ -650,7 +651,7 @@
       if (l.id % 10 === 0) {                                  // star bonus garden bed beside every 10th level; opens once that level is cleared
         var open = !!save.stars[l.id], bed = div('mbed' + (open ? '' : ' lock')); bed.style.left = '50%'; bed.style.top = (y - 14) + 'px';
         bed.appendChild(img(art(open ? 'pv-m-star-bed' : 'pv-m-lock-bed')));
-        bed.onclick = function () { toast(open ? 'Bonus garden: one harder side level (1 rope + 3 hints + 10 undos + a seed). Not built yet.' : 'Clear level ' + l.id + ' to open this bonus garden.'); };
+        bed.onclick = function () { if (open) startBonus(l.id); else toast('Clear level ' + l.id + ' to open this bonus garden.'); };
         inner.appendChild(bed);
       }
     });
@@ -864,6 +865,14 @@
     if (fresh) { save.endless.run = 0; endlessSeed = 'E' + Date.now(); }
     var n = save.endless.run, hi = Math.min(30, 11 + n * 2);
     playSpecial(buildSeeded(endlessSeed + ':' + n, LEVELS.filter(function (l) { return l.id >= 11 && l.id <= hi; }), ENDLESS_ID, 'Endless Garland ' + (n + 1)));
+  }
+  // Bonus garden: one harder side level beside every 10th level. Pays once: 1 rope + 3 hints + 10 undos + a unique seed. No coins.
+  var BONUS_ID = 9200, bonusFor = 0;
+  function startBonus(after) { bonusFor = after; playSpecial(buildSeeded('bonus' + after, LEVELS.filter(function (l) { return l.id >= 25 && !levelHasOrder(l); }), BONUS_ID, 'Bonus Garden ' + after / 10)); }
+  function completeBonus() {
+    var b = save.bonus; if (b.done[bonusFor]) return 'Bonus garden already collected. Replaying for fun.';
+    b.done[bonusFor] = 1; b.seeds++; grantSpool(1); save.inv.hints += 3; save.inv.undos += 10;
+    return 'Bonus garden reward: ' + (hasPerm() ? '1 hint' : '1 rope') + ' + 3 hints + 10 undos + a seed for your garden (seeds: ' + b.seeds + ').';
   }
   function completeWeekly() {
     var k = weekKey(), w = save.weekly; if (w.done[k]) return 'This week\u2019s garland is already counted. Weekly garlands: ' + w.count + '.';
