@@ -25,7 +25,7 @@
     return s;
   }
   function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
-  var save = loadSave(); save.purchases = save.purchases || { starter: false, permanent: false, supporter: false, packs: 0 }; save.sets = save.sets || { par: {}, nu: {}, ns: {}, species: {} }; save.blooms = save.blooms || 0; save.weekly = save.weekly || { done: {}, count: 0 }; save.endless = save.endless || { best: 0, run: 0 }; save.daily = save.daily || { last: null, current: 0, best: 0, freezes: 0, played: 0, secrets: 0, seen: {} }; persist();
+  var save = loadSave(); save.purchases = save.purchases || { starter: false, permanent: false, supporter: false, packs: 0 }; save.sets = save.sets || { par: {}, nu: {}, ns: {}, species: {} }; save.sets.thanks = save.sets.thanks || {}; save.blooms = save.blooms || 0; save.weekly = save.weekly || { done: {}, count: 0 }; save.endless = save.endless || { best: 0, run: 0 }; save.daily = save.daily || { last: null, current: 0, best: 0, freezes: 0, played: 0, secrets: 0, seen: {} }; persist();
 
   // ---- state ----
   var game = null, sel = null, drag = null, hintTimer = null, strandTimer = null, toastT;
@@ -141,6 +141,7 @@
     game = new E.Game(lv); sel = null; winShown = false; placardItems = []; placardReserved = 0; undoneThisLevel = false; combo = 0; maxCombo = 0; levelStart = Date.now(); lastDoneMove = -99;
     $('win').classList.add('hidden'); $('banner').classList.add('hidden');
     show('game'); renderPlacard(); render({ intro: true }); checkStranded();
+    if (!location.search.match(/speed/)) setTimeout(showCustomer, 700);
     if (!save.tutDone && lv.id === 1 && !location.search.match(/speed/)) setTimeout(function () { showTutorial(0); }, 900);
     try { history.replaceState(null, '', location.search + '#L' + lv.id); } catch (e) {}
   }
@@ -515,6 +516,9 @@
     var secs = Math.round((Date.now() - levelStart) / 1000);
     $('winBq').innerHTML = placardItems.filter(Boolean).slice(0, 7).map(function (it) { return '<img src="' + art('pv-bq-' + bqKey(it)) + '">'; }).join('');
     $('winTiles').innerHTML = [['Steps', game.moves + ' / ' + game.level.par], ['Time', Math.floor(secs / 60) + ':' + ('0' + (secs % 60)).slice(-2)], ['Combo', 'x' + Math.max(1, maxCombo)]].map(function (t) { return '<div><small>' + t[0] + '</small><b>' + t[1] + '</b></div>'; }).join('');
+    var thanks = '';
+    if (id < 9000 && orderPattern(game.level)) { save.sets.thanks[id] = 1; var cu = custFor(id); thanks = cu[0] + ': \u201c' + THANKS[id % THANKS.length] + '\u201d'; }
+    $('winThanks').textContent = thanks; $('winThanks').style.display = thanks ? '' : 'none';
     checkBadges(); sfx('win');
     $('next').style.display = id === ENDLESS_ID || (!daily && id !== WEEKLY_ID && ALL.some(function (l) { return l.id === id + 1; })) ? '' : 'none';
     $('win').classList.remove('hidden');
@@ -713,7 +717,7 @@
     ['Perfect World', function () { return LEVELS.filter(function (l) { return save.stars[l.id] === 3; }).length; }, LEVELS.length], ['Master Florist (all 8 worlds perfect)', function () { return 0; }, 8],
     ['Bloom 100 Buds', function () { return save.blooms; }, 100], ['Untie 50 Vine', function () { return 0; }, 50], ['Work 25 Knotted', function () { return 0; }, 25],
     ['Collect 6 Species', function () { return Object.keys(save.sets.species).length; }, 6], ['Collect 12 Species', function () { return Object.keys(save.sets.species).length; }, 12],
-    ['4 Thank-You Notes', function () { return 0; }, 4], ['8 Thank-You Notes', function () { return 0; }, 8], ['10 Secret Messages', function () { return save.daily.secrets; }, 10],
+    ['4 Thank-You Notes', function () { return Object.keys(save.sets.thanks).length; }, 4], ['8 Thank-You Notes', function () { return Object.keys(save.sets.thanks).length; }, 8], ['10 Secret Messages', function () { return save.daily.secrets; }, 10],
     ['Daily Bouquet 7', function () { return save.daily.best; }, 7], ['Daily Bouquet 30', function () { return save.daily.best; }, 30], ['First Weekly Garland', function () { return save.weekly.count; }, 1],
     ['Plant 25 Seeds', function () { return 0; }, 25], ['Bee Combo 5', function () { return 0; }, 1]
   ];
@@ -813,6 +817,21 @@
   }
   $('giftHome').onclick = showHome; $('navGift').onclick = openGift; $('mGift').onclick = openGift;
 
+
+  // ---- customers: order levels open with a customer card; finishing one earns a thank-you note ----
+  var CUST = [['Sofia', 'a wedding bouquet'], ['Marco', 'a get-well garland'], ['Ruth', 'something for my kitchen window'], ['Elias', 'a harvest-day garland'], ['Yuki', 'a spring blossom garland'], ['Naledi', 'a sunset garland'], ['Omar', 'a surprise for my wife'], ['Luna', 'a bouquet for the night market']];
+  var THANKS = ['It is exactly what I imagined. Thank you!', 'You made my whole week. Thank you!', 'So beautiful. I will treasure it.', 'The colours are perfect. Thank you!'];
+  function custFor(id) { return CUST[id % CUST.length]; }
+  function orderPattern(l) { var c = l.cords.concat(l.queue).filter(function (x) { return x.kind === 'order'; })[0]; return c ? c.pattern : null; }
+  function showCustomer() {
+    var lv = game.level, pat = orderPattern(lv); if (!pat || lv.id >= 9000) return;
+    var c = custFor(lv.id), idx = lv.id % CUST.length;
+    $('custImg').src = art('pv-cust-' + idx); $('custName').textContent = c[0];
+    $('custMsg').textContent = 'Hello! I\u2019d like ' + c[1] + ', with the flowers in this order:';
+    $('custPat').innerHTML = pat.map(function (f) { return '<img src="' + flowerArt(f) + '">'; }).join('');
+    $('customer').classList.remove('hidden');
+  }
+  $('custGo').onclick = function () { $('customer').classList.add('hidden'); };
   // ---- Daily Bouquet (rules mirror Daily.swift): same puzzle for everyone each day, streak with freezes ----
   var DAILY_ID = 9000, DAILY_UNLOCK = 10;
   var SECRETS = ['Every garden begins with one small seed.', 'You are someone\u2019s favourite flower.', 'Slow hands make the prettiest garlands.', 'Today is a good day to bloom.', 'Kindness grows faster than weeds.', 'A little sunshine goes a long way.', 'Roses are red, but so are you when you win.', 'The bees say hello.', 'Plant it, water it, believe in it.', 'Petals fall, flowers come back.', 'Your garden is waiting for you.', 'Some days you bloom, some days you grow.'];
