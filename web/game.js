@@ -25,7 +25,7 @@
     return s;
   }
   function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
-  var save = loadSave(); persist();
+  var save = loadSave(); save.sets = save.sets || { par: {}, nu: {}, ns: {}, species: {} }; save.blooms = save.blooms || 0; persist();
 
   // ---- state ----
   var game = null, sel = null, drag = null, hintTimer = null, strandTimer = null, toastT;
@@ -115,7 +115,7 @@
   }
 
   // ---- screens ----
-  function show(id) { ['title', 'game', 'levels', 'map'].forEach(function (s) { $(s).classList.toggle('hidden', s !== id); }); }
+  function show(id) { ['title', 'game', 'levels', 'map', 'badges'].forEach(function (s) { $(s).classList.toggle('hidden', s !== id); }); }
   function buildLevels() {
     [['grid', LEVELS], ['grid2', PREVIEWS.filter(function (l) { return l.id < 90; })], ['grid3', PREVIEWS.filter(function (l) { return l.id >= 90; })]].forEach(function (pair) {
       var g = $(pair[0]); g.innerHTML = '';
@@ -138,7 +138,7 @@
   function start(id) {
     var lv = ALL.filter(function (l) { return l.id === id; })[0] || LEVELS[0];
     abortAll();
-    game = new E.Game(lv); sel = null; winShown = false; placardItems = []; placardReserved = 0; combo = 0; lastDoneMove = -99;
+    game = new E.Game(lv); sel = null; winShown = false; placardItems = []; placardReserved = 0; undoneThisLevel = false; combo = 0; lastDoneMove = -99;
     $('win').classList.add('hidden'); $('banner').classList.add('hidden');
     show('game'); renderPlacard(); render({ intro: true }); checkStranded();
     try { history.replaceState(null, '', location.search + '#L' + lv.id); } catch (e) {}
@@ -149,7 +149,7 @@
   var PL = window.PG_PLACARDS || {};
   function renderPlacard() {
     var total = game.state.total, box = $('sockets'); box.innerHTML = '';
-    var k = Math.max(2, Math.min(6, total)), spec = PL[k], W = Math.min(innerWidth - 40, { 2: 150, 3: 185, 4: 230, 5: 270, 6: 310 }[k]);
+    var k = Math.max(2, Math.min(7, total)), spec = PL[k], W = Math.min(innerWidth - 40, { 2: 150, 3: 185, 4: 230, 5: 270, 6: 310, 7: 330 }[k]);
     var pe = $('placard'); pe.style.width = W + 'px'; pe.style.height = Math.round(W * spec.size[1] / spec.size[0]) + 'px'; $('plImg').src = art('pv-placard-' + k);
     spec.boxes.forEach(function (bx, i) {
       var s = div('sock'); s.dataset.i = i; s.style.left = (bx[0] * 100) + '%'; s.style.top = (bx[1] * 100) + '%'; s.style.width = (bx[2] * 100) + '%'; s.style.height = (bx[3] * 100) + '%';
@@ -383,7 +383,7 @@
   // Mystery bud blooms / frozen flower shatters (ice shards), at the flower's place.
   function playEvents(evs) {
     evs.forEach(function (e) {
-      delete pendingHide[e.slot + ':' + e.idx];
+      delete pendingHide[e.slot + ':' + e.idx]; if (e.type === 'bloom') { save.blooms++; persist(); }
       var el = document.querySelector('.fl[data-slot="' + e.slot + '"][data-idx="' + e.idx + '"]'); if (!el) return;
       el.classList.remove('hide'); el.classList.add('bloom'); setTimeout(function () { el.classList.remove('bloom'); }, T(700));
       var r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
@@ -458,7 +458,7 @@
               put(x, y, sc, Math.sin(t * Math.PI * 2) * 6);
             }, function () {
               // 5. it settles into the socket; ring, counter tick
-              placardItems[sock.i] = item;
+              placardItems[sock.i] = item; try { save.sets.species[bqKey(item)] = 1; persist(); } catch (e) {}
               if (sk.el.classList && sk.el.classList.contains('sock')) { sk.el.appendChild(socketFlower(item)); var ring = div('ring'); sk.el.appendChild(ring); setTimeout(function () { ring.remove(); }, T(650)); }
               var tab = $('pTab'); updateTab(); tab.classList.remove('tick'); void tab.offsetWidth; tab.classList.add('tick');
               petals(sx, sw.top);
@@ -493,8 +493,12 @@
       }
     }, 30);
   }
+  var undoneThisLevel = false;
   function win() {
     var st = game.stars(), id = game.level.id, first = !save.stars[id];
+    if (game.moves <= game.level.par) save.sets.par[id] = 1;
+    if (!undoneThisLevel) save.sets.nu[id] = 1;
+    if (!game.state.extraUsed) save.sets.ns[id] = 1;
     save.stars[id] = Math.max(save.stars[id] || 0, st);
     if (first) { save.cleared = (save.cleared || 0) + 1; if (save.cleared % 10 === 0) save.inv.spools++; }
     persist(); buildLevels();
@@ -510,7 +514,7 @@
   $('undo').onclick = function () {
     if (!game.history.length) return toast('Nothing to undo.');
     if (save.inv.undos <= 0) return toast('No undos left. They refill tomorrow.');
-    save.inv.undos--; persist(); game.undo(); sel = null; abortAll();
+    save.inv.undos--; undoneThisLevel = true; persist(); game.undo(); sel = null; abortAll();
     placardItems.length = Math.min(placardItems.length, game.state.completed); renderPlacard(); render(); afterChange();
   };
   $('hint').onclick = function () {
@@ -645,6 +649,31 @@
   $('back').onclick = showHome; $('mapHome').onclick = showHome;
   $('homeGear').onclick = cycleTheme; $('mapGear').onclick = cycleTheme;
   [['navShop', 'Shop'], ['navAlbum', 'Album'], ['navDaily', 'Daily Bouquet'], ['navGift', 'Gift'], ['mShop', 'Shop'], ['mAlbum', 'Album'], ['mDaily', 'Daily Bouquet'], ['mGift', 'Gift']].forEach(function (p) { $(p[0]).onclick = soon(p[1]); });
+
+  // ---- badges (24) ----
+  var BADGES = [
+    ['First Bouquet', function () { return save.cleared || 0; }, 1], ['First World Restored', function () { return LEVELS.filter(function (l) { return save.stars[l.id]; }).length; }, LEVELS.length],
+    ['25 Levels', function () { return save.cleared || 0; }, 25], ['100 Levels', function () { return save.cleared || 0; }, 100], ['225 Levels', function () { return save.cleared || 0; }, 225],
+    ['Par Florist 10', function () { return Object.keys(save.sets.par).length; }, 10], ['Par Florist 50', function () { return Object.keys(save.sets.par).length; }, 50],
+    ['Steady Hands (25 no-undo)', function () { return Object.keys(save.sets.nu).length; }, 25], ['No Extra Room (25 no-spool)', function () { return Object.keys(save.sets.ns).length; }, 25],
+    ['Perfect World', function () { return LEVELS.filter(function (l) { return save.stars[l.id] === 3; }).length; }, LEVELS.length], ['Master Florist (all 8 worlds perfect)', function () { return 0; }, 8],
+    ['Bloom 100 Buds', function () { return save.blooms; }, 100], ['Untie 50 Vine', function () { return 0; }, 50], ['Work 25 Knotted', function () { return 0; }, 25],
+    ['Collect 6 Species', function () { return Object.keys(save.sets.species).length; }, 6], ['Collect 12 Species', function () { return Object.keys(save.sets.species).length; }, 12],
+    ['4 Thank-You Notes', function () { return 0; }, 4], ['8 Thank-You Notes', function () { return 0; }, 8], ['10 Secret Messages', function () { return 0; }, 10],
+    ['Daily Bouquet 7', function () { return 0; }, 7], ['Daily Bouquet 30', function () { return 0; }, 30], ['First Weekly Garland', function () { return 0; }, 1],
+    ['Plant 25 Seeds', function () { return 0; }, 25], ['Bee Combo 5', function () { return 0; }, 1]
+  ];
+  function openBadges() {
+    var g = $('bdGrid'); g.innerHTML = ''; var got = 0;
+    BADGES.forEach(function (b, i) {
+      var v = Math.min(b[1](), b[2]), on = v >= b[2]; if (on) got++;
+      var d = div('bd' + (on ? '' : ' off')); d.appendChild(img(art('pv-bd-' + ('0' + (i + 1)).slice(-2))));
+      var n = document.createElement('b'); n.textContent = b[0]; var p = document.createElement('i'); p.textContent = v + ' / ' + b[2];
+      d.appendChild(n); d.appendChild(p); g.appendChild(d);
+    });
+    $('bdSub').textContent = got + ' of 24 earned'; show('badges');
+  }
+  $('bdHome').onclick = showHome; $('navAlbum').onclick = openBadges; $('mAlbum').onclick = openBadges;
   $('next').onclick = function () { start(game.level.id + 1); };
   $('replay').onclick = function () { start(game.level.id); };
   $('winLevels').onclick = function () { $('win').classList.add('hidden'); openMap(); };

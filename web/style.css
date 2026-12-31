@@ -186,3 +186,10 @@ footer { width:100%; display:flex; justify-content:center; gap:14px; padding:6px
 #splash { pointer-events:none; position:fixed; inset:0; z-index:99; background:#ffe6ec; display:flex; align-items:center; justify-content:center; transition:opacity .5s; }
 #splash img { width:min(70vw,300px); animation:sway 2.4s ease-in-out infinite; }
 #splash.out { opacity:0; pointer-events:none; }
+
+#bdGrid { flex:1; overflow-y:auto; display:grid; grid-template-columns:repeat(3,1fr); gap:8px 4px; padding:6px 8px; align-content:start; min-height:0; }
+.bd { text-align:center; font-size:11px; line-height:1.15; }
+.bd img { width:78px; display:block; margin:0 auto 2px; }
+.bd.off img { filter:grayscale(.85); opacity:.6; }
+.bd b { display:block; font-size:12px; } .bd i { font-style:normal; opacity:.75; }
+.bdnote { font-size:11px; background:var(--cream); border-radius:12px; padding:6px 10px; margin:4px 10px 6px; flex:none; }
