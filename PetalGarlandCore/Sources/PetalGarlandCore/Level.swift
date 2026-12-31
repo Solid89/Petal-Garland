@@ -11,6 +11,8 @@ public struct LevelData: Codable, Hashable, Sendable {
     public var par: Int
     /// True if the solver also verified it is solvable without the extra spool.
     public var solvableWithoutExtra: Bool
+    /// Bee pollination rule (Japanese Garden); omitted from the JSON when off.
+    public var bee: Bool? = nil
 
     public init(id: Int, name: String, capacity: Int, cords: [Cord], queue: [Cord] = [],
                 par: Int = 0, solvableWithoutExtra: Bool = true) {
@@ -23,6 +25,7 @@ public struct LevelData: Codable, Hashable, Sendable {
         let goals = (cords + queue).filter { $0.kind == .colored || $0.kind == .order }.count
         var st = BoardState(slots: cords.map { Optional($0) }, queue: queue,
                             completed: 0, totalColored: goals, extraUsed: false)
+        st.bee = bee ?? false
         st.reveal()
         return st
     }

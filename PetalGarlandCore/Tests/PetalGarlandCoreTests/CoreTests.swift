@@ -159,6 +159,30 @@ final class CoreTests: XCTestCase {
         XCTAssertNil(s.check(Move(from: 0, index: 1, to: 3)))
     }
 
+    func testKnottedRopeHoldsItsTiedPartUntilTheRestIsCleared() throws {
+        var a = plain(6, [.rose, .daisy, .tulip]); a.knot = 2
+        var s = state([a, plain(6), plain(6)])
+        XCTAssertEqual(s.check(Move(from: 0, index: 0, to: 1)), .knot)
+        XCTAssertEqual(s.check(Move(from: 0, index: 1, to: 1)), .knot)
+        try s.apply(Move(from: 0, index: 2, to: 1))                                // the free part moves
+        XCTAssertEqual(s.slots[0]!.knot, 0)                                        // knot comes undone
+        XCTAssertNil(s.check(Move(from: 0, index: 0, to: 2)))
+    }
+
+    func testBeeBloomsNearestBudWhenASpoolCompletes() throws {
+        var b = plain(6, [.rose, .daisy, .tulip]); b.hidden = [false, true, false]
+        var st = state([colored(.rose, 2, [.rose]), plain(6, [.rose]), b])
+        st.bee = true
+        try st.apply(Move(from: 1, index: 0, to: 0))                               // completes the rose spool
+        XCTAssertFalse(st.slots[2]!.isHidden(1))
+    }
+
+    func testPreviewsIncludeKnotsAndBee() throws {
+        let previews = try LevelLibrary.worldPreviews()
+        XCTAssertTrue(previews.contains { $0.bee == true })
+        XCTAssertTrue(previews.contains { $0.cords.contains { $0.knot > 0 } })
+    }
+
     func testFrozenSurvivesUndo() throws {
         var a = plain(6, [.rose, .daisy]); a.frozen = [0, 3]; a.hidden = [false, true]
         let lvl = LevelData(id: 1, name: "t", capacity: 6, cords: [colored(.rose, 6), a, plain(6, [.tulip]), plain(6)], par: 9)

@@ -29,9 +29,13 @@ public struct Cord: Hashable, Codable, Sendable {
     public var hidden: [Bool]
     /// Parallel to `flowers` when non-empty: moves left until that frozen flower thaws (0 = not frozen).
     public var frozen: [Int]
+    /// Knotted rope: the first `knot` flowers (nearest the spool) are tied off. They can't be picked up until the rest
+    /// of the rope has been cleared away; then the knot comes undone (0 = no knot).
+    public var knot: Int
 
     public init(kind: Kind, target: Flower? = nil, capacity: Int, flowers: [Flower] = [], pattern: [Flower]? = nil,
-                hidden: [Bool] = [], frozen: [Int] = []) {
+                hidden: [Bool] = [], frozen: [Int] = [], knot: Int = 0) {
+        self.knot = knot
         self.kind = kind
         self.target = target
         self.capacity = capacity
@@ -41,7 +45,7 @@ public struct Cord: Hashable, Codable, Sendable {
         self.frozen = frozen
     }
 
-    enum CodingKeys: String, CodingKey { case kind, target, capacity, flowers, pattern, hidden, frozen }
+    enum CodingKeys: String, CodingKey { case kind, target, capacity, flowers, pattern, hidden, frozen, knot }
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         kind = try c.decode(Kind.self, forKey: .kind)
@@ -51,6 +55,7 @@ public struct Cord: Hashable, Codable, Sendable {
         pattern = try c.decodeIfPresent([Flower].self, forKey: .pattern)
         hidden = try c.decodeIfPresent([Bool].self, forKey: .hidden) ?? []
         frozen = try c.decodeIfPresent([Int].self, forKey: .frozen) ?? []
+        knot = try c.decodeIfPresent(Int.self, forKey: .knot) ?? 0
     }
 
     public func encode(to e: Encoder) throws {
@@ -62,6 +67,7 @@ public struct Cord: Hashable, Codable, Sendable {
         try c.encodeIfPresent(pattern, forKey: .pattern)
         if !hidden.isEmpty { try c.encode(hidden, forKey: .hidden) }
         if !frozen.isEmpty { try c.encode(frozen, forKey: .frozen) }
+        if knot > 0 { try c.encode(knot, forKey: .knot) }
     }
 
     public func isHidden(_ i: Int) -> Bool { hidden.indices.contains(i) && hidden[i] }
@@ -79,6 +85,7 @@ public struct Cord: Hashable, Codable, Sendable {
         flowers.removeSubrange(index...)
         if !hidden.isEmpty { hidden.removeSubrange(index...) }
         if !frozen.isEmpty { frozen.removeSubrange(index...) }
+        if knot > 0 && flowers.count <= knot { knot = 0 }     // the tied-off part is now the whole rope
         return out
     }
     mutating func give(_ t: (flowers: [Flower], hidden: [Bool], frozen: [Int])) {
@@ -132,6 +139,8 @@ public enum MoveError: Error, Equatable, Sendable {
     case hiddenHandle
     /// A frozen flower can't be moved or covered until it thaws.
     case frozen
+    /// The flower is tied off behind a knot (clear the rest of the rope first).
+    case knot
     /// Bottom flower must match the connecting flower (the tooltip reason).
     case mismatch
 }
@@ -144,6 +153,8 @@ public struct BoardState: Hashable, Codable, Sendable {
     public var completed: Int
     public var totalColored: Int
     public var extraUsed: Bool
+    /// Japanese Garden rule: completing a spool sends a bee that blooms a mystery bud on a neighbouring rope.
+    public var bee: Bool = false
 
     public static let maxExtraSpools = 1
 
@@ -158,6 +169,7 @@ public struct BoardState: Hashable, Codable, Sendable {
               let src = slots[m.from], let dst = slots[m.to] else { return .noSuchCord }
         guard src.flowers.indices.contains(m.index) else { return .emptyHandle }
         if src.frozen.indices.contains(where: { $0 >= m.index && src.frozen[$0] > 0 }) { return .frozen }
+        if src.knot > 0 && m.index < src.knot { return .knot }
         if src.isHidden(m.index) { return .hiddenHandle }
         if !dst.flowers.isEmpty, dst.freeze(dst.flowers.count - 1) > 0 { return .frozen }
         let bunch = Array(src.flowers[m.index...])
@@ -203,6 +215,7 @@ public struct BoardState: Hashable, Codable, Sendable {
                 guard let c = slots[i], c.isReady, let t = c.target ?? c.pattern?.first else { continue }
                 done.append(t)
                 if c.kind == .order { unlockVines() }
+                if bee { beeBloom(from: i) }
                 completed += 1
                 slots[i] = queue.isEmpty ? nil : queue.removeFirst()
                 again = true
@@ -210,6 +223,19 @@ public struct BoardState: Hashable, Codable, Sendable {
             }
         }
         return done
+    }
+
+    /// The bee flies to the nearest rope (left first) holding an unrevealed, unfrozen bud and blooms the one closest to its free end.
+    mutating func beeBloom(from i: Int) {
+        for d in 1..<max(2, slots.count) {
+            for j in [i - d, i + d] where slots.indices.contains(j) {
+                guard var c = slots[j], !c.hidden.isEmpty else { continue }
+                guard let k = c.hidden.indices.last(where: { c.hidden[$0] && c.freeze($0) == 0 }) else { continue }
+                c.hidden[k] = false
+                slots[j] = c
+                return
+            }
+        }
     }
 
     /// Completing an order frees every vine-locked flower on the board and in the queue; each becomes its flower.
@@ -291,6 +317,7 @@ public struct BoardState: Hashable, Codable, Sendable {
             for f in c.pattern ?? [] { out.append(UInt8(f.rawValue)) }
             if !c.hidden.isEmpty { out.append(200); for h in c.hidden { out.append(h ? 1 : 0) } }
             if !c.frozen.isEmpty { out.append(201); for z in c.frozen { out.append(UInt8(min(z, 250))) } }
+            if c.knot > 0 { out.append(202); out.append(UInt8(c.knot)) }
             return out
         }
         let live = slots.compactMap { $0 }.map(enc).sorted { $0.lexicographicallyPrecedes($1) }

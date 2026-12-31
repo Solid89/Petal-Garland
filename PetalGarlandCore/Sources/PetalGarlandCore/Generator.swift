@@ -31,10 +31,13 @@ public struct LevelSpec: Sendable {
     public var frozenMoves: ClosedRange<Int> = 5...8
     /// Vine-locked flowers (freed when any order is completed, so the level needs an order).
     public var vines: Int = 0
+    /// Knotted ropes (Fynbos) and the bee rule (Japanese Garden, needs buds).
+    public var knots: Int = 0
+    public var bee: Bool = false
     public init(id: Int, name: String, capacity: Int, species: [Flower], onBoard: Int, queued: Int,
                 emptySpools: Int, ordered: Bool, minPar: Int = 0, maxPar: Int = 40,
-                buds: Int = 0, frozen: Int = 0, frozenMoves: ClosedRange<Int> = 5...8, vines: Int = 0) {
-        self.vines = vines; self.buds = buds; self.frozen = frozen; self.frozenMoves = frozenMoves
+                buds: Int = 0, frozen: Int = 0, frozenMoves: ClosedRange<Int> = 5...8, vines: Int = 0, knots: Int = 0, bee: Bool = false) {
+        self.knots = knots; self.bee = bee; self.vines = vines; self.buds = buds; self.frozen = frozen; self.frozenMoves = frozenMoves
         self.id = id; self.name = name; self.capacity = capacity; self.species = species
         self.onBoard = onBoard; self.queued = queued; self.emptySpools = emptySpools
         self.ordered = ordered; self.minPar = minPar; self.maxPar = maxPar
@@ -128,7 +131,13 @@ public enum Generator {
                     board[ci].hidden[fi] = true
                 }
             }
+            if spec.knots > 0 {
+                var picks = board.indices.filter { board[$0].kind != .order && board[$0].flowers.count >= 3 }
+                picks.shuffle(using: &rng)
+                for ci in picks.prefix(spec.knots) { board[ci].knot = Int.random(in: 1...(board[ci].flowers.count - 1), using: &rng) }
+            }
             var level = LevelData(id: spec.id, name: spec.name, capacity: cap, cords: board, queue: queue)
+            if spec.bee { level.bee = true }
             if level.makeState().resolveProbe() { continue }
             switch Solver.solve(level.makeState(), allowExtra: false, maxNodes: 40_000) {
             case .solved(let p):

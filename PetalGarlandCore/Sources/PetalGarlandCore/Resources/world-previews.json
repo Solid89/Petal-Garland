@@ -2510,6 +2510,2265 @@
     "solvableWithoutExtra" : true
   },
   {
+    "bee" : true,
+    "capacity" : 4,
+    "cords" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "order",
+        "pattern" : [
+          2,
+          5,
+          2,
+          5
+        ]
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          2,
+          2,
+          3,
+          2
+        ],
+        "hidden" : [
+          false,
+          true,
+          false,
+          false
+        ],
+        "kind" : "colored",
+        "target" : 2
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          2,
+          5,
+          1,
+          3
+        ],
+        "kind" : "colored",
+        "target" : 2
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3,
+          1,
+          5,
+          2
+        ],
+        "kind" : "colored",
+        "target" : 3
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          2,
+          3,
+          5,
+          2
+        ],
+        "hidden" : [
+          true,
+          false,
+          false,
+          false
+        ],
+        "kind" : "colored",
+        "target" : 5
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          2,
+          3,
+          3
+        ],
+        "kind" : "colored",
+        "target" : 1
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          1,
+          3,
+          2
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "plain"
+      }
+    ],
+    "id" : 121,
+    "name" : "Japanese Garden 121",
+    "par" : 29,
+    "queue" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3,
+          5,
+          1,
+          2
+        ],
+        "kind" : "colored",
+        "target" : 3
+      }
+    ],
+    "solvableWithoutExtra" : true
+  },
+  {
+    "bee" : true,
+    "capacity" : 4,
+    "cords" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          5,
+          5,
+          2
+        ],
+        "kind" : "colored",
+        "target" : 4
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3,
+          4,
+          2,
+          1
+        ],
+        "kind" : "colored",
+        "target" : 5
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          1,
+          2,
+          3
+        ],
+        "hidden" : [
+          false,
+          false,
+          true,
+          false
+        ],
+        "kind" : "colored",
+        "target" : 1
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3,
+          4
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3,
+          1,
+          2,
+          4
+        ],
+        "kind" : "colored",
+        "target" : 3
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3,
+          1,
+          3,
+          4
+        ],
+        "kind" : "colored",
+        "target" : 3
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3,
+          4
+        ],
+        "hidden" : [
+          true,
+          false
+        ],
+        "kind" : "colored",
+        "target" : 2
+      }
+    ],
+    "id" : 122,
+    "name" : "Japanese Garden 122",
+    "par" : 26,
+    "queue" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          4,
+          3,
+          5
+        ],
+        "kind" : "colored",
+        "target" : 4
+      }
+    ],
+    "solvableWithoutExtra" : true
+  },
+  {
+    "bee" : true,
+    "capacity" : 4,
+    "cords" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          1,
+          1,
+          1,
+          3
+        ],
+        "kind" : "colored",
+        "target" : 2
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          2,
+          1,
+          4
+        ],
+        "kind" : "colored",
+        "target" : 3
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3,
+          1,
+          5,
+          3
+        ],
+        "hidden" : [
+          false,
+          true,
+          false,
+          false
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          2,
+          4,
+          2
+        ],
+        "kind" : "colored",
+        "target" : 5
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          1,
+          1,
+          4
+        ],
+        "kind" : "colored",
+        "target" : 1
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          3
+        ],
+        "kind" : "colored",
+        "target" : 4
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          2,
+          1,
+          5,
+          3
+        ],
+        "hidden" : [
+          true,
+          false,
+          false,
+          false
+        ],
+        "kind" : "colored",
+        "target" : 1
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "plain"
+      }
+    ],
+    "id" : 123,
+    "name" : "Japanese Garden 123",
+    "par" : 23,
+    "queue" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3,
+          3,
+          3,
+          5
+        ],
+        "kind" : "colored",
+        "target" : 3
+      }
+    ],
+    "solvableWithoutExtra" : true
+  },
+  {
+    "bee" : true,
+    "capacity" : 4,
+    "cords" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3,
+          2,
+          5,
+          3
+        ],
+        "kind" : "colored",
+        "target" : 3
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          2,
+          3,
+          5,
+          5
+        ],
+        "hidden" : [
+          false,
+          false,
+          true,
+          false
+        ],
+        "kind" : "colored",
+        "target" : 4
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3,
+          2,
+          4,
+          2
+        ],
+        "hidden" : [
+          false,
+          true,
+          false,
+          false
+        ],
+        "kind" : "colored",
+        "target" : 5
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          2,
+          3,
+          3,
+          4
+        ],
+        "hidden" : [
+          false,
+          false,
+          true,
+          false
+        ],
+        "kind" : "colored",
+        "target" : 3
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          2,
+          3,
+          4
+        ],
+        "kind" : "colored",
+        "target" : 2
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          5,
+          4,
+          5
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "order",
+        "pattern" : [
+          4,
+          2,
+          2,
+          3
+        ]
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "plain"
+      }
+    ],
+    "id" : 124,
+    "name" : "Japanese Garden 124",
+    "par" : 26,
+    "queue" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3,
+          4,
+          5,
+          3
+        ],
+        "kind" : "colored",
+        "target" : 5
+      }
+    ],
+    "solvableWithoutExtra" : true
+  },
+  {
+    "bee" : true,
+    "capacity" : 4,
+    "cords" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          4,
+          4,
+          1
+        ],
+        "kind" : "colored",
+        "target" : 4
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3
+        ],
+        "kind" : "colored",
+        "target" : 2
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          1,
+          5,
+          3
+        ],
+        "hidden" : [
+          false,
+          true,
+          false,
+          false
+        ],
+        "kind" : "colored",
+        "target" : 5
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          1,
+          1,
+          2,
+          5
+        ],
+        "hidden" : [
+          false,
+          false,
+          true,
+          false
+        ],
+        "kind" : "colored",
+        "target" : 3
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          3,
+          5,
+          5
+        ],
+        "hidden" : [
+          false,
+          true,
+          false,
+          false
+        ],
+        "kind" : "colored",
+        "target" : 5
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          1,
+          4,
+          1
+        ],
+        "kind" : "colored",
+        "target" : 1
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          2,
+          2,
+          5
+        ],
+        "kind" : "plain"
+      }
+    ],
+    "id" : 125,
+    "name" : "Japanese Garden 125",
+    "par" : 26,
+    "queue" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3,
+          2,
+          1,
+          1
+        ],
+        "kind" : "colored",
+        "target" : 1
+      }
+    ],
+    "solvableWithoutExtra" : true
+  },
+  {
+    "bee" : true,
+    "capacity" : 4,
+    "cords" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          2,
+          1,
+          5
+        ],
+        "kind" : "colored",
+        "target" : 2
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          2,
+          5,
+          1,
+          4
+        ],
+        "kind" : "colored",
+        "target" : 3
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          4,
+          1,
+          1
+        ],
+        "hidden" : [
+          false,
+          false,
+          true,
+          false
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          1,
+          5,
+          4
+        ],
+        "kind" : "colored",
+        "target" : 4
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3,
+          1,
+          1
+        ],
+        "kind" : "colored",
+        "target" : 5
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          5,
+          5,
+          2
+        ],
+        "hidden" : [
+          true,
+          true,
+          false,
+          false
+        ],
+        "kind" : "colored",
+        "target" : 1
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          1
+        ],
+        "kind" : "colored",
+        "target" : 1
+      }
+    ],
+    "id" : 126,
+    "name" : "Japanese Garden 126",
+    "par" : 27,
+    "queue" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3,
+          3,
+          2,
+          3
+        ],
+        "kind" : "colored",
+        "target" : 5
+      }
+    ],
+    "solvableWithoutExtra" : true
+  },
+  {
+    "bee" : true,
+    "capacity" : 4,
+    "cords" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "order",
+        "pattern" : [
+          2,
+          4,
+          2,
+          3
+        ]
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          4,
+          3,
+          1
+        ],
+        "hidden" : [
+          false,
+          true,
+          false,
+          false
+        ],
+        "kind" : "colored",
+        "target" : 4
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          2,
+          3,
+          1,
+          6
+        ],
+        "hidden" : [
+          false,
+          false,
+          true,
+          false
+        ],
+        "kind" : "colored",
+        "target" : 4
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3,
+          4,
+          4,
+          1
+        ],
+        "kind" : "colored",
+        "target" : 6
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          1,
+          2,
+          2,
+          4
+        ],
+        "hidden" : [
+          true,
+          false,
+          false,
+          false
+        ],
+        "kind" : "colored",
+        "target" : 3
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          6,
+          2,
+          2,
+          4
+        ],
+        "kind" : "colored",
+        "target" : 2
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3,
+          4,
+          4,
+          2
+        ],
+        "hidden" : [
+          false,
+          false,
+          true,
+          false
+        ],
+        "kind" : "plain"
+      }
+    ],
+    "id" : 127,
+    "name" : "Japanese Garden 127",
+    "par" : 26,
+    "queue" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3,
+          4,
+          6,
+          6
+        ],
+        "kind" : "colored",
+        "target" : 1
+      }
+    ],
+    "solvableWithoutExtra" : true
+  },
+  {
+    "bee" : true,
+    "capacity" : 4,
+    "cords" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          6,
+          6,
+          2
+        ],
+        "hidden" : [
+          true,
+          false,
+          false,
+          false
+        ],
+        "kind" : "colored",
+        "target" : 2
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3,
+          2
+        ],
+        "kind" : "colored",
+        "target" : 3
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          1,
+          3,
+          6
+        ],
+        "hidden" : [
+          false,
+          false,
+          true,
+          false
+        ],
+        "kind" : "colored",
+        "target" : 5
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          2,
+          5,
+          4,
+          5
+        ],
+        "hidden" : [
+          false,
+          false,
+          true,
+          false
+        ],
+        "kind" : "colored",
+        "target" : 4
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          1,
+          6,
+          5,
+          3
+        ],
+        "hidden" : [
+          false,
+          false,
+          true,
+          false
+        ],
+        "kind" : "colored",
+        "target" : 5
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          4
+        ],
+        "kind" : "colored",
+        "target" : 1
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          1,
+          4,
+          5,
+          3
+        ],
+        "kind" : "plain"
+      }
+    ],
+    "id" : 128,
+    "name" : "Japanese Garden 128",
+    "par" : 26,
+    "queue" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          2,
+          1,
+          5,
+          5
+        ],
+        "kind" : "colored",
+        "target" : 6
+      }
+    ],
+    "solvableWithoutExtra" : true
+  },
+  {
+    "bee" : true,
+    "capacity" : 4,
+    "cords" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          2,
+          6,
+          5,
+          3
+        ],
+        "hidden" : [
+          false,
+          true,
+          false,
+          false
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          4,
+          6,
+          3
+        ],
+        "hidden" : [
+          false,
+          true,
+          false,
+          false
+        ],
+        "kind" : "colored",
+        "target" : 2
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          6,
+          2
+        ],
+        "kind" : "colored",
+        "target" : 3
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          2,
+          2
+        ],
+        "kind" : "colored",
+        "target" : 4
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          2,
+          1,
+          5,
+          3
+        ],
+        "hidden" : [
+          true,
+          false,
+          false,
+          false
+        ],
+        "kind" : "colored",
+        "target" : 1
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          1,
+          2,
+          2,
+          1
+        ],
+        "hidden" : [
+          true,
+          false,
+          false,
+          false
+        ],
+        "kind" : "colored",
+        "target" : 2
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          6,
+          3,
+          5,
+          1
+        ],
+        "kind" : "colored",
+        "target" : 5
+      }
+    ],
+    "id" : 129,
+    "name" : "Japanese Garden 129",
+    "par" : 27,
+    "queue" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          4,
+          2,
+          5
+        ],
+        "kind" : "colored",
+        "target" : 6
+      }
+    ],
+    "solvableWithoutExtra" : true
+  },
+  {
+    "bee" : true,
+    "capacity" : 4,
+    "cords" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          1,
+          1,
+          5,
+          3
+        ],
+        "hidden" : [
+          false,
+          false,
+          true,
+          false
+        ],
+        "kind" : "colored",
+        "target" : 3
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          4,
+          2
+        ],
+        "hidden" : [
+          false,
+          true,
+          false
+        ],
+        "kind" : "colored",
+        "target" : 5
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          1,
+          1,
+          1
+        ],
+        "hidden" : [
+          true,
+          true,
+          false,
+          false
+        ],
+        "kind" : "colored",
+        "target" : 1
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3,
+          1,
+          5,
+          1
+        ],
+        "kind" : "colored",
+        "target" : 2
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3,
+          3,
+          3,
+          1
+        ],
+        "kind" : "colored",
+        "target" : 4
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          2,
+          4,
+          2
+        ],
+        "kind" : "colored",
+        "target" : 1
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3,
+          3
+        ],
+        "hidden" : [
+          true,
+          false
+        ],
+        "kind" : "plain"
+      }
+    ],
+    "id" : 130,
+    "name" : "Japanese Garden 130",
+    "par" : 22,
+    "queue" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          5,
+          2,
+          3
+        ],
+        "kind" : "colored",
+        "target" : 3
+      }
+    ],
+    "solvableWithoutExtra" : true
+  },
+  {
+    "capacity" : 4,
+    "cords" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          1,
+          2,
+          1,
+          3
+        ],
+        "kind" : "colored",
+        "target" : 1
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          1,
+          1,
+          4
+        ],
+        "kind" : "colored",
+        "knot" : 1,
+        "target" : 4
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "order",
+        "pattern" : [
+          1,
+          1,
+          3,
+          4
+        ]
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          1,
+          4,
+          2
+        ],
+        "kind" : "colored",
+        "target" : 2
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          1,
+          4,
+          2,
+          2
+        ],
+        "kind" : "colored",
+        "target" : 1
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          5,
+          4,
+          4
+        ],
+        "kind" : "colored",
+        "target" : 4
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          1,
+          4,
+          1,
+          5
+        ],
+        "kind" : "plain"
+      }
+    ],
+    "id" : 151,
+    "name" : "South African Fynbos 151",
+    "par" : 24,
+    "queue" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          1,
+          4,
+          1
+        ],
+        "kind" : "colored",
+        "target" : 5
+      }
+    ],
+    "solvableWithoutExtra" : true
+  },
+  {
+    "capacity" : 4,
+    "cords" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          3,
+          1
+        ],
+        "kind" : "colored",
+        "knot" : 1,
+        "target" : 1
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3,
+          1,
+          4,
+          4
+        ],
+        "kind" : "colored",
+        "target" : 3
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          2,
+          2,
+          5
+        ],
+        "kind" : "colored",
+        "target" : 2
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          3,
+          2
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          5
+        ],
+        "kind" : "colored",
+        "target" : 4
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          5,
+          2,
+          1
+        ],
+        "kind" : "colored",
+        "target" : 5
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          1,
+          4,
+          4,
+          5
+        ],
+        "kind" : "colored",
+        "target" : 4
+      }
+    ],
+    "id" : 152,
+    "name" : "South African Fynbos 152",
+    "par" : 25,
+    "queue" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          4,
+          4,
+          3
+        ],
+        "kind" : "colored",
+        "target" : 5
+      }
+    ],
+    "solvableWithoutExtra" : true
+  },
+  {
+    "capacity" : 4,
+    "cords" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          1,
+          4
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          2,
+          3,
+          3,
+          1
+        ],
+        "kind" : "colored",
+        "target" : 1
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          5
+        ],
+        "kind" : "colored",
+        "target" : 2
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          1,
+          3,
+          1,
+          4
+        ],
+        "kind" : "colored",
+        "target" : 5
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          1,
+          4,
+          4
+        ],
+        "kind" : "colored",
+        "knot" : 2,
+        "target" : 3
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          4,
+          2,
+          1
+        ],
+        "kind" : "colored",
+        "target" : 4
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          3,
+          1
+        ],
+        "kind" : "colored",
+        "target" : 1
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "plain"
+      }
+    ],
+    "id" : 153,
+    "name" : "South African Fynbos 153",
+    "par" : 25,
+    "queue" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          2,
+          2,
+          1,
+          4
+        ],
+        "kind" : "colored",
+        "target" : 4
+      }
+    ],
+    "solvableWithoutExtra" : true
+  },
+  {
+    "capacity" : 4,
+    "cords" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          1,
+          4,
+          2,
+          4
+        ],
+        "kind" : "plain",
+        "knot" : 1
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          2,
+          1,
+          2,
+          1
+        ],
+        "kind" : "colored",
+        "target" : 4
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          2,
+          1,
+          3
+        ],
+        "kind" : "colored",
+        "target" : 2
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          1,
+          2,
+          4
+        ],
+        "kind" : "colored",
+        "target" : 5
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3,
+          4,
+          2,
+          2
+        ],
+        "kind" : "colored",
+        "target" : 1
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "order",
+        "pattern" : [
+          3,
+          1,
+          4,
+          1
+        ]
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3,
+          5,
+          2,
+          1
+        ],
+        "kind" : "colored",
+        "target" : 2
+      }
+    ],
+    "id" : 154,
+    "name" : "South African Fynbos 154",
+    "par" : 31,
+    "queue" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          3,
+          5,
+          3
+        ],
+        "kind" : "colored",
+        "target" : 3
+      }
+    ],
+    "solvableWithoutExtra" : true
+  },
+  {
+    "capacity" : 4,
+    "cords" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3,
+          1,
+          3,
+          2
+        ],
+        "kind" : "colored",
+        "target" : 1
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          5,
+          1
+        ],
+        "kind" : "colored",
+        "knot" : 1,
+        "target" : 5
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          5,
+          3,
+          2
+        ],
+        "kind" : "colored",
+        "target" : 3
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          2,
+          4,
+          1,
+          5
+        ],
+        "kind" : "colored",
+        "target" : 2
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          2,
+          3,
+          5
+        ],
+        "kind" : "colored",
+        "target" : 3
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3,
+          5,
+          3,
+          5
+        ],
+        "kind" : "plain",
+        "knot" : 1
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3
+        ],
+        "kind" : "colored",
+        "target" : 4
+      }
+    ],
+    "id" : 155,
+    "name" : "South African Fynbos 155",
+    "par" : 28,
+    "queue" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          1,
+          5,
+          3
+        ],
+        "kind" : "colored",
+        "target" : 5
+      }
+    ],
+    "solvableWithoutExtra" : true
+  },
+  {
+    "capacity" : 4,
+    "cords" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          1,
+          1,
+          5
+        ],
+        "kind" : "colored",
+        "target" : 4
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          2,
+          1,
+          2,
+          4
+        ],
+        "kind" : "colored",
+        "knot" : 2,
+        "target" : 3
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3,
+          3,
+          4,
+          3
+        ],
+        "kind" : "colored",
+        "target" : 3
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3,
+          5,
+          5,
+          3
+        ],
+        "kind" : "colored",
+        "target" : 2
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          2,
+          3,
+          3,
+          5
+        ],
+        "kind" : "colored",
+        "knot" : 2,
+        "target" : 5
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          2,
+          1
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3
+        ],
+        "kind" : "colored",
+        "target" : 2
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "plain"
+      }
+    ],
+    "id" : 156,
+    "name" : "South African Fynbos 156",
+    "par" : 22,
+    "queue" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          2,
+          2,
+          2,
+          2
+        ],
+        "kind" : "colored",
+        "target" : 1
+      }
+    ],
+    "solvableWithoutExtra" : true
+  },
+  {
+    "capacity" : 4,
+    "cords" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          5,
+          2,
+          5
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          4,
+          4,
+          3
+        ],
+        "kind" : "colored",
+        "target" : 2
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          2,
+          3,
+          5,
+          6
+        ],
+        "kind" : "colored",
+        "knot" : 2,
+        "target" : 5
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          5,
+          3,
+          2
+        ],
+        "kind" : "colored",
+        "knot" : 3,
+        "target" : 3
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          6,
+          3,
+          5
+        ],
+        "kind" : "colored",
+        "target" : 5
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "order",
+        "pattern" : [
+          1,
+          4,
+          4,
+          4
+        ]
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          5,
+          5,
+          4
+        ],
+        "kind" : "colored",
+        "target" : 4
+      }
+    ],
+    "id" : 157,
+    "name" : "South African Fynbos 157",
+    "par" : 27,
+    "queue" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          1,
+          2,
+          6,
+          6
+        ],
+        "kind" : "colored",
+        "target" : 6
+      }
+    ],
+    "solvableWithoutExtra" : true
+  },
+  {
+    "capacity" : 4,
+    "cords" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3,
+          2
+        ],
+        "kind" : "colored",
+        "target" : 6
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          1,
+          6,
+          3,
+          6
+        ],
+        "kind" : "colored",
+        "knot" : 1,
+        "target" : 2
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          1,
+          4,
+          6,
+          4
+        ],
+        "kind" : "colored",
+        "knot" : 3,
+        "target" : 5
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          2,
+          1,
+          5
+        ],
+        "kind" : "colored",
+        "target" : 4
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          6
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          1,
+          5,
+          2,
+          3
+        ],
+        "kind" : "colored",
+        "target" : 3
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          6,
+          4,
+          2,
+          6
+        ],
+        "kind" : "colored",
+        "target" : 6
+      }
+    ],
+    "id" : 158,
+    "name" : "South African Fynbos 158",
+    "par" : 31,
+    "queue" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          6,
+          4,
+          3,
+          6
+        ],
+        "kind" : "colored",
+        "target" : 1
+      }
+    ],
+    "solvableWithoutExtra" : true
+  },
+  {
+    "capacity" : 4,
+    "cords" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          1,
+          5,
+          1,
+          5
+        ],
+        "kind" : "plain",
+        "knot" : 1
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          1,
+          4,
+          3,
+          3
+        ],
+        "kind" : "colored",
+        "target" : 5
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          1,
+          6,
+          2
+        ],
+        "kind" : "colored",
+        "target" : 1
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3,
+          3,
+          2
+        ],
+        "kind" : "colored",
+        "knot" : 2,
+        "target" : 3
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          2,
+          5,
+          6
+        ],
+        "kind" : "colored",
+        "target" : 4
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          1,
+          6,
+          4
+        ],
+        "kind" : "colored",
+        "target" : 6
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          1,
+          4,
+          2
+        ],
+        "kind" : "colored",
+        "knot" : 1,
+        "target" : 1
+      }
+    ],
+    "id" : 159,
+    "name" : "South African Fynbos 159",
+    "par" : 26,
+    "queue" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          6,
+          1,
+          1,
+          4
+        ],
+        "kind" : "colored",
+        "target" : 2
+      }
+    ],
+    "solvableWithoutExtra" : true
+  },
+  {
+    "capacity" : 4,
+    "cords" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          2,
+          5,
+          2
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          1,
+          4
+        ],
+        "kind" : "colored",
+        "target" : 5
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          1,
+          3,
+          2,
+          5
+        ],
+        "kind" : "colored",
+        "knot" : 2,
+        "target" : 3
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3,
+          3,
+          2
+        ],
+        "kind" : "colored",
+        "knot" : 2,
+        "target" : 4
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          2,
+          5,
+          1
+        ],
+        "kind" : "colored",
+        "target" : 1
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          5,
+          4
+        ],
+        "kind" : "colored",
+        "knot" : 1,
+        "target" : 2
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          3,
+          1,
+          2
+        ],
+        "kind" : "colored",
+        "target" : 5
+      }
+    ],
+    "id" : 160,
+    "name" : "South African Fynbos 160",
+    "par" : 28,
+    "queue" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          2,
+          2,
+          5,
+          4
+        ],
+        "kind" : "colored",
+        "target" : 2
+      }
+    ],
+    "solvableWithoutExtra" : true
+  },
+  {
     "capacity" : 4,
     "cords" : [
       {

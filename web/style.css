@@ -216,3 +216,6 @@ footer { width:100%; display:flex; justify-content:center; gap:14px; padding:6px
 .custimg { height:110px; } #customer p { font-size:14px; margin:4px 0; } .custpat { display:flex; justify-content:center; gap:4px; margin:6px 0; } .custpat img { height:40px; }
 .thanks { font-style:italic; font-size:13px; background:var(--cream); border-radius:12px; padding:6px 10px; margin:6px 0 0; }
 .fl.vine img { filter:none; }
+.fl.tied { filter:sepia(.35) saturate(.9); }
+.fl.knotend::after { content:''; position:absolute; left:50%; bottom:-4px; width:22px; height:14px; margin-left:-11px; border-radius:50%; background:radial-gradient(circle at 35% 30%,#d9a066,#8a5a2b); border:2px solid #5c3a1a; z-index:5; pointer-events:none; }
+#layer .bee { position:absolute; width:46px; margin:-23px 0 0 -23px; transition:transform calc(.8s * var(--spd)) ease-in-out; z-index:20; pointer-events:none; }

@@ -7,16 +7,16 @@
 
   function cloneCord(c) {
     return c && { kind: c.kind, target: c.target, capacity: c.capacity, flowers: c.flowers.slice(), pattern: c.pattern,
-                  hidden: (c.hidden || []).slice(), frozen: (c.frozen || []).slice() };
+                  hidden: (c.hidden || []).slice(), frozen: (c.frozen || []).slice(), knot: c.knot || 0 };
   }
   function cloneState(s) {
     return { slots: s.slots.map(cloneCord), queue: s.queue.map(cloneCord),
-             completed: s.completed, total: s.total, extraUsed: s.extraUsed, events: [] };
+             completed: s.completed, total: s.total, extraUsed: s.extraUsed, bee: !!s.bee, events: [] };
   }
   function makeState(level) {
     var total = level.cords.concat(level.queue).filter(function (c) { return c.kind === 'colored' || c.kind === 'order'; }).length;
-    function norm(c) { return cloneCord({ kind: c.kind, target: c.target, capacity: c.capacity, flowers: c.flowers || [], pattern: c.pattern, hidden: c.hidden, frozen: c.frozen }); }
-    var st = { slots: level.cords.map(norm), queue: level.queue.map(norm), completed: 0, total: total, extraUsed: false, events: [] };
+    function norm(c) { return cloneCord({ kind: c.kind, target: c.target, capacity: c.capacity, flowers: c.flowers || [], pattern: c.pattern, hidden: c.hidden, frozen: c.frozen, knot: c.knot }); }
+    var st = { slots: level.cords.map(norm), queue: level.queue.map(norm), completed: 0, total: total, extraUsed: false, bee: !!level.bee, events: [] };
     reveal(st);
     return st;
   }
@@ -38,6 +38,7 @@
     if (!src || !dst) return 'noSuchCord';
     if (m.index < 0 || m.index >= src.flowers.length) return 'emptyHandle';
     for (var j = m.index; j < src.frozen.length; j++) if (src.frozen[j] > 0) return 'frozen';
+    if (src.knot > 0 && m.index < src.knot) return 'knot';
     if (src.hidden[m.index]) return 'hiddenHandle';
     if (dst.flowers.length && dst.frozen[dst.flowers.length - 1] > 0) return 'frozen';
     var bunch = src.flowers.slice(m.index);
@@ -53,6 +54,7 @@
   function grab(s, slot, idx) {
     var c = s.slots[slot]; if (!c || idx < 0 || idx >= c.flowers.length) return 'emptyHandle';
     for (var j = idx; j < c.frozen.length; j++) if (c.frozen[j] > 0) return 'frozen';
+    if (c.knot > 0 && idx < c.knot) return 'knot';
     return c.hidden[idx] ? 'hiddenHandle' : null;
   }
   // Completes every ready spool; queued spools swing into the freed slot. Returns completed slot indices.
@@ -65,6 +67,7 @@
         if (!c || !isReady(c)) continue;
         done.push({ slot: i, kind: c.kind, target: c.kind === 'order' ? c.pattern[0] : c.target });
         if (c.kind === 'order') unlockVines(s);
+        if (s.bee) beeBloom(s, i);
         s.completed++;
         s.slots[i] = s.queue.length ? s.queue.shift() : null;
         again = true; break;
@@ -80,6 +83,19 @@
     if (b.hidden.length || bh.some(Boolean)) { while (b.hidden.length < before) b.hidden.push(false); for (var i = 0; i < n; i++) b.hidden.push(!!bh[i]); }
     if (b.frozen.length || bz.some(function (z) { return z > 0; })) { while (b.frozen.length < before) b.frozen.push(0); for (var k = 0; k < n; k++) b.frozen.push(bz[k] || 0); }
     Array.prototype.push.apply(b.flowers, bunch);
+    if (a.knot > 0 && a.flowers.length <= a.knot) { a.knot = 0; s.events.push({ type: 'untie', slot: m.from }); }
+  }
+  // Bee pollination: a finished spool sends a bee to the nearest rope (left first) with an unrevealed, unfrozen bud; it blooms the one nearest the free end.
+  function beeBloom(s, i) {
+    for (var d = 1; d < Math.max(2, s.slots.length); d++) {
+      var js = [i - d, i + d];
+      for (var q = 0; q < 2; q++) {
+        var j = js[q], c = s.slots[j]; if (!c || !c.hidden.length) continue;
+        for (var k = c.hidden.length - 1; k >= 0; k--) if (c.hidden[k] && !(c.frozen[k] > 0)) {
+          c.hidden[k] = false; s.events.push({ type: 'bee', slot: j, idx: k, from: i }); return;
+        }
+      }
+    }
   }
   // Vine-locked flowers are frozen flowers whose countdown never ticks; completing any order frees them all (each becomes its flower).
   var VINE = 900;
@@ -138,7 +154,7 @@
   function enc(c) {
     var k = c.kind === 'colored' ? 1 : c.kind === 'plain' ? 2 : c.kind === 'bonus' ? 3 : 4;
     return k + ',' + (c.target || 0) + ',' + c.capacity + ',' + c.flowers.join('.') + (c.pattern ? '|' + c.pattern.join('.') : '') +
-      (c.hidden.length ? 'h' + c.hidden.map(function (h) { return h ? 1 : 0; }).join('') : '') + (c.frozen.length ? 'z' + c.frozen.join('.') : '');
+      (c.hidden.length ? 'h' + c.hidden.map(function (h) { return h ? 1 : 0; }).join('') : '') + (c.frozen.length ? 'z' + c.frozen.join('.') : '') + (c.knot > 0 ? 'k' + c.knot : '');
   }
   function key(s) {
     var live = s.slots.filter(Boolean).map(enc).sort();
