@@ -25,7 +25,7 @@
     return s;
   }
   function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
-  var save = loadSave(); save.purchases = save.purchases || { starter: false, permanent: false, supporter: false, packs: 0 }; save.sets = save.sets || { par: {}, nu: {}, ns: {}, species: {} }; save.sets.thanks = save.sets.thanks || {}; save.blooms = save.blooms || 0; save.bonus = save.bonus || { done: {}, seeds: 0 }; save.weekly = save.weekly || { done: {}, count: 0 }; save.endless = save.endless || { best: 0, run: 0 }; save.daily = save.daily || { last: null, current: 0, best: 0, freezes: 0, played: 0, secrets: 0, seen: {} }; persist();
+  var save = loadSave(); save.purchases = save.purchases || { starter: false, permanent: false, supporter: false, packs: 0 }; save.sets = save.sets || { par: {}, nu: {}, ns: {}, species: {} }; save.sets.thanks = save.sets.thanks || {}; save.blooms = save.blooms || 0; save.bonus = save.bonus || { done: {}, seeds: 0 }; save.garden = save.garden || { seeds: 0, planted: 0, plots: [] }; if (save.bonus.seeds) { save.garden.seeds += save.bonus.seeds; save.bonus.seeds = 0; } save.weekly = save.weekly || { done: {}, count: 0 }; save.endless = save.endless || { best: 0, run: 0 }; save.daily = save.daily || { last: null, current: 0, best: 0, freezes: 0, played: 0, secrets: 0, seen: {} }; persist();
 
   // ---- state ----
   var game = null, sel = null, drag = null, hintTimer = null, strandTimer = null, toastT;
@@ -116,7 +116,7 @@
   }
 
   // ---- screens ----
-  function show(id) { ['title', 'game', 'levels', 'map', 'badges', 'shop', 'gift', 'daily'].forEach(function (s) { $(s).classList.toggle('hidden', s !== id); }); }
+  function show(id) { ['title', 'game', 'levels', 'map', 'badges', 'shop', 'gift', 'daily', 'garden'].forEach(function (s) { $(s).classList.toggle('hidden', s !== id); }); }
   function buildLevels() {
     [['grid', LEVELS], ['grid2', PREVIEWS.filter(function (l) { return l.id < 50; })], ['grid4', PREVIEWS.filter(function (l) { return l.id >= 60 && l.id < 90; })], ['grid5', PREVIEWS.filter(function (l) { return l.id >= 120 && l.id < 150; })], ['grid6', PREVIEWS.filter(function (l) { return l.id >= 150; })], ['grid3', PREVIEWS.filter(function (l) { return l.id >= 90 && l.id < 120; })]].forEach(function (pair) {
       var g = $(pair[0]); g.innerHTML = '';
@@ -525,7 +525,8 @@
       if (!undoneThisLevel) save.sets.nu[id] = 1;
       if (!game.state.extraUsed) save.sets.ns[id] = 1;
       save.stars[id] = Math.max(save.stars[id] || 0, st);
-      if (first) { save.cleared = (save.cleared || 0) + 1; if (save.cleared % 10 === 0) grantSpool(1); }
+      if (first) { save.cleared = (save.cleared || 0) + 1; if (save.cleared % 10 === 0) grantSpool(1); if (orderPattern(game.level)) { addSeed(1); dInfo = '+1 seed for your garden.'; } }
+      growGarden();
     }
     persist(); buildLevels(); $('winInfo').textContent = dInfo;
     $('winStars').innerHTML = [1, 2, 3].map(function (n) { return '<img src="' + art(n <= st ? 'pv-star-gold' : 'pv-star-empty') + '">'; }).join('');
@@ -735,7 +736,7 @@
     ['Collect 6 Species', function () { return Object.keys(save.sets.species).length; }, 6], ['Collect 12 Species', function () { return Object.keys(save.sets.species).length; }, 12],
     ['4 Thank-You Notes', function () { return Object.keys(save.sets.thanks).length; }, 4], ['8 Thank-You Notes', function () { return Object.keys(save.sets.thanks).length; }, 8], ['10 Secret Messages', function () { return save.daily.secrets; }, 10],
     ['Daily Bouquet 7', function () { return save.daily.best; }, 7], ['Daily Bouquet 30', function () { return save.daily.best; }, 30], ['First Weekly Garland', function () { return save.weekly.count; }, 1],
-    ['Plant 25 Seeds', function () { return 0; }, 25], ['Bee Combo 5', function () { return (save.beeBest || 0) >= 5 ? 1 : 0; }, 1]
+    ['Plant 25 Seeds', function () { return save.garden.planted; }, 25], ['Bee Combo 5', function () { return (save.beeBest || 0) >= 5 ? 1 : 0; }, 1]
   ];
   function openBadges() {
     var g = $('bdGrid'); g.innerHTML = ''; var got = 0;
@@ -882,18 +883,43 @@
     playSpecial(buildSeeded(endlessSeed + ':' + n, LEVELS.filter(function (l) { return l.id >= 11 && l.id <= hi; }), ENDLESS_ID, 'Endless Garland ' + (n + 1)));
   }
   // Bonus garden: one harder side level beside every 10th level. Pays once: 1 rope + 3 hints + 10 undos + a unique seed. No coins.
+  // ---- My Garden: seeds from finished orders, bonus beds, Dailies, Weekly and every 3rd Endless win ----
+  var PLOTS = 16;
+  function addSeed(n) { save.garden.seeds += n; }
+  function growGarden() { save.garden.plots.forEach(function (p) { if (p && p.g < 3) p.g++; }); }
+  function plant(i) {
+    var G = save.garden; if (G.seeds <= 0) return toast('No seeds yet. Finish customer orders, Dailies and bonus beds to earn them.');
+    var cur = G.plots[i]; if (cur && cur.g < 3) return toast('It is still growing. Win levels to help it grow.');
+    var used = G.plots.filter(Boolean).map(function (p) { return p.p; }), free = [];
+    for (var k = 0; k < 16; k++) if (used.indexOf(k) < 0) free.push(k);
+    if (!free.length) { for (var q = 0; q < 16; q++) if (!cur || q !== cur.p) free.push(q); }
+    G.plots[i] = { p: free[Math.floor(Math.random() * free.length)], g: 0 }; G.seeds--; G.planted++; persist(); sfx('drop'); openGarden();
+  }
+  function openGarden() {
+    var G = save.garden; show('garden'); persist();
+    $('gaSub').textContent = G.seeds + (G.seeds === 1 ? ' seed' : ' seeds') + ' \u00b7 planted ' + G.planted;
+    var b = $('gaGrid'); b.innerHTML = '';
+    for (var i = 0; i < PLOTS; i++) (function (i) {
+      var p = G.plots[i], d = div('plot' + (p ? '' : ' empty'));
+      if (p) { var im = img(art('pv-gr-' + ('0' + (p.p + 1)).slice(-2))); im.style.transform = 'scale(' + [0.3, 0.55, 0.8, 1][p.g] + ')'; d.appendChild(im); d.title = p.g < 3 ? 'Growing' : 'Fully grown'; if (p.g < 3) { var s = div('stage'); s.textContent = p.g + '/3'; d.appendChild(s); } }
+      else d.textContent = G.seeds > 0 ? 'Plant' : '';
+      d.onclick = function () { plant(i); }; b.appendChild(d);
+    })(i);
+    var full = G.plots.filter(function (p) { return p && p.g === 3; }).length;
+    $('gaNote').textContent = 'Tap a bed to plant a seed. Each level you win helps every plant grow one step. Fully grown: ' + full + ' of ' + PLOTS + '. (Plant names to come.)';
+  }
   var BONUS_ID = 9200, bonusFor = 0;
   function startBonus(after) { bonusFor = after; playSpecial(buildSeeded('bonus' + after, LEVELS.filter(function (l) { return l.id >= 25 && !levelHasOrder(l); }), BONUS_ID, 'Bonus Garden ' + after / 10)); }
   function completeBonus() {
     var b = save.bonus; if (b.done[bonusFor]) return 'Bonus garden already collected. Replaying for fun.';
-    b.done[bonusFor] = 1; b.seeds++; grantSpool(1); save.inv.hints += 3; save.inv.undos += 10;
-    return 'Bonus garden reward: ' + (hasPerm() ? '1 hint' : '1 rope') + ' + 3 hints + 10 undos + a seed for your garden (seeds: ' + b.seeds + ').';
+    b.done[bonusFor] = 1; addSeed(1); grantSpool(1); save.inv.hints += 3; save.inv.undos += 10;
+    return 'Bonus garden reward: ' + (hasPerm() ? '1 hint' : '1 rope') + ' + 3 hints + 10 undos + a seed for your garden (seeds in hand: ' + save.garden.seeds + ').';
   }
   function completeWeekly() {
     var k = weekKey(), w = save.weekly; if (w.done[k]) return 'This week\u2019s garland is already counted. Weekly garlands: ' + w.count + '.';
-    w.done[k] = 1; w.count++; return 'Weekly garland complete! Total weekly garlands: ' + w.count + '.';
+    w.done[k] = 1; w.count++; addSeed(1); return 'Weekly garland complete! Total weekly garlands: ' + w.count + '. +1 seed.';
   }
-  function completeEndless() { var e = save.endless; e.run++; e.best = Math.max(e.best, e.run); return 'Endless run: ' + e.run + ' cleared. Best: ' + e.best + '.'; }
+  function completeEndless() { var e = save.endless; e.run++; e.best = Math.max(e.best, e.run); var sd = e.run % 3 === 0; if (sd) addSeed(1); return 'Endless run: ' + e.run + ' cleared. Best: ' + e.best + '.' + (sd ? ' +1 seed (every 3rd).' : ''); }
   function startDaily() {
     var lv = buildDaily(today()); ALL = ALL.filter(function (l) { return l.id !== DAILY_ID; }); ALL.push(lv); start(DAILY_ID);
   }
@@ -908,7 +934,7 @@
       else if (gap > 1) { var missed = gap - 1; if (d.freezes >= missed) { d.freezes -= missed; d.current++; used = true; } else d.current = 1; }
     } else d.current = 1;
     d.last = t; d.best = Math.max(d.best, d.current); d.played++; if (d.played % 7 === 0) d.freezes++;
-    msg = 'Streak ' + d.current + (used ? ' (a freeze covered a missed day)' : '') + '. Freezes: ' + d.freezes + '.';
+    addSeed(1); msg = '+1 seed. Streak ' + d.current + (used ? ' (a freeze covered a missed day)' : '') + '. Freezes: ' + d.freezes + '.';
     if (dailyKind() === 'secret') { var m = SECRETS[dayHash(t) % SECRETS.length]; d.secrets++; msg += ' Secret message: \u201c' + m + '\u201d'; }
     return msg;
   }
@@ -928,6 +954,7 @@
     $('dailySub').textContent = done ? 'Done today' : 'Today\u2019s bouquet is ready'; show('daily');
   }
   $('dailyHome').onclick = showHome; $('navDaily').onclick = openDaily; $('mDaily').onclick = openDaily;
+  $('gaHome').onclick = openBadges; $('bdGarden').onclick = openGarden;
   $('bdHome').onclick = showHome; $('navAlbum').onclick = openBadges; $('mAlbum').onclick = openBadges;
   $('next').onclick = function () { if (game.level.id === ENDLESS_ID) startEndless(false); else start(game.level.id + 1); };
   $('replay').onclick = function () { start(game.level.id); };
