@@ -1,12 +1,15 @@
 (function () {
   'use strict';
-  var E = window.PGEngine, LEVELS = window.PG_LEVELS, PITCH = 40;
+  var E = window.PGEngine, LEVELS = window.PG_LEVELS;
   var $ = function (id) { return document.getElementById(id); };
   var REASONS = {
     mismatch: "The bottom flower has to match the flower it joins. (Orders only take their pattern.)",
-    notEnoughSpace: "That bunch won't fit there.",
-    sameCord: "", emptyHandle: "", noSuchCord: ""
+    notEnoughSpace: "That bunch won't fit there.", sameCord: "", emptyHandle: "", noSuchCord: ""
   };
+  // Test hook: ?speed=0.08 plays every animation 12x faster.
+  var SPD = parseFloat(new URLSearchParams(location.search).get('speed')) || 1;
+  document.documentElement.style.setProperty('--spd', SPD);
+  function T(ms) { return ms * SPD; }
 
   // ---- save (localStorage; the native app uses SaveData + iCloud) ----
   var SAVE_KEY = 'petalgarland-web-preview-v1';
@@ -24,17 +27,84 @@
   var save = loadSave(); persist();
 
   // ---- state ----
-  var game = null, sel = null, drag = null, hintTimer = null, strandTimer = null, fx = { done: [], swing: [] }, pendingHide = {};
+  var game = null, sel = null, drag = null, hintTimer = null, strandTimer = null, toastT;
+  var pendingHide = {}, override = {};       // override[slot] = rope that is mid-completion (still drawn until it flies away)
+  var epoch = 0, busy = 0, winShown = false;
+  var placardItems = [], placardReserved = 0, combo = 0, lastDoneMove = -99;
+  var pitch = 50, flSize = 42;
   var THEMES = ['blush', 'cocoa', 'sky', 'pine'], SWATCH = { blush: '#f0a0b0', cocoa: '#7a4c34', sky: '#8fb4e3', pine: '#7fa186' };
+  // Rope colour = the colour of its spool (sampled from the spool art).
+  var SPOOL_COL = { rose: '#cb4036', daisy: '#e0cdb0', sunflower: '#e5b237', tulip: '#e18088', lavender: '#8d5ea5', marigold: '#e27c2f',
+                    iris: '#694375', cherry: '#e4a8a3', protea: '#de6a5a', orchid: '#c75478', peony: '#e5a4a8', trumpet: '#e1c695' };
+  var PLAIN_COL = '#a29c96', BONUS_COL = '#ddd6ce', ORDER_COL = '#ce9532';
+  var WORDS = ['Nice!', 'Great!', 'Excellent!', 'Amazing!', 'Incredible!'];
 
+  var board = $('board'), layer = $('layer');
+  function div(cls) { var d = document.createElement('div'); if (cls) d.className = cls; return d; }
   function art(name) { return (window.PG_ART && window.PG_ART[name]) || 'art/' + name + '.png'; }
+  function img(src, cls) { var im = document.createElement('img'); im.src = src; if (cls) im.className = cls; return im; }
   function flowerArt(f) { return art('04-flower-' + E.FLOWERS[f]); }
   function spoolArt(c) {
     if (c.kind === 'colored') return art('03-spool-' + E.FLOWERS[c.target]);
     if (c.kind === 'order') return art('03-spool-gold-heart');
     return art(c.kind === 'bonus' ? '03-spool-white' : '03-spool-grey');
   }
+  function cordColor(c) {
+    if (c.kind === 'colored') return SPOOL_COL[E.FLOWERS[c.target]];
+    return c.kind === 'order' ? ORDER_COL : (c.kind === 'bonus' ? BONUS_COL : PLAIN_COL);
+  }
+  function mix(hex, t) {     // lighten towards white
+    var n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+    function m(v) { return Math.round(v + (255 - v) * t); }
+    return 'rgb(' + m(r) + ',' + m(g) + ',' + m(b) + ')';
+  }
+  function setRope(el, hex) { el.style.setProperty('--cc', hex); el.style.setProperty('--cc2', mix(hex, 0.38)); }
   function levelHasOrder(l) { return l.cords.concat(l.queue).some(function (c) { return c.kind === 'order'; }); }
+  function later(ms, fn) { var ep = epoch; return setTimeout(function () { if (ep === epoch) fn(); }, T(ms)); }
+  function ease(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+  // Runs fn(t in 0..1) each frame for `ms`, stops silently if the level is reset meanwhile.
+  function tween(ms, frame, done) {
+    var ep = epoch, t0 = performance.now(), dur = Math.max(1, T(ms));
+    (function step(now) {
+      if (ep !== epoch) return;
+      var t = Math.min(1, (now - t0) / dur); frame(t);
+      if (t < 1) requestAnimationFrame(step); else if (done) done();
+    })(t0);
+  }
+
+  // ---- particle canvas: trails + petal confetti ----
+  var cv = $('fxc'), cx = cv.getContext('2d'), parts = [], looping = false;
+  function sizeCanvas() { var d = window.devicePixelRatio || 1; cv.width = innerWidth * d; cv.height = innerHeight * d; cx.setTransform(d, 0, 0, d, 0, 0); }
+  window.addEventListener('resize', sizeCanvas); sizeCanvas();
+  function emitTrail(x, y, col) {
+    parts.push({ x: x + (Math.random() - 0.5) * 6, y: y + (Math.random() - 0.5) * 6, vx: (Math.random() - 0.5) * 0.5, vy: (Math.random() - 0.5) * 0.5, life: 1, decay: 0.045, r: 4 + Math.random() * 4, col: col, g: 0, rot: 0, vr: 0, petal: false });
+    loop();
+  }
+  function emitConfetti(x, y, n) {
+    var cols = ['#f48fb1', '#e53935', '#ffd54f', '#b39ddb', '#64b5f6', '#ffffff', '#ff8a65'];
+    for (var i = 0; i < n; i++) {
+      var a = Math.random() * Math.PI * 2, sp = 3 + Math.random() * 6;
+      parts.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 4, life: 1, decay: 0.012 + Math.random() * 0.01, r: 5 + Math.random() * 4, col: cols[i % cols.length], g: 0.22, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4, petal: true });
+    }
+    loop();
+  }
+  function loop() {
+    if (looping) return; looping = true;
+    (function step() {
+      cx.clearRect(0, 0, innerWidth, innerHeight);
+      for (var i = parts.length - 1; i >= 0; i--) {
+        var p = parts[i]; p.x += p.vx; p.y += p.vy; p.vy += p.g; p.vx *= 0.985; p.life -= p.decay; p.rot += p.vr;
+        if (p.life <= 0) { parts.splice(i, 1); continue; }
+        cx.globalAlpha = Math.max(0, Math.min(1, p.life * 1.4)); cx.fillStyle = p.col;
+        cx.beginPath();
+        if (p.petal) { cx.save(); cx.translate(p.x, p.y); cx.rotate(p.rot); cx.scale(1, 0.55); cx.arc(0, 0, p.r, 0, 7); cx.restore(); }
+        else cx.arc(p.x, p.y, p.r * p.life, 0, 7);
+        cx.fill();
+      }
+      cx.globalAlpha = 1;
+      if (parts.length) requestAnimationFrame(step); else { looping = false; cx.clearRect(0, 0, innerWidth, innerHeight); }
+    })();
+  }
 
   // ---- screens ----
   function show(id) { ['title', 'game', 'levels'].forEach(function (s) { $(s).classList.toggle('hidden', s !== id); }); }
@@ -50,70 +120,121 @@
   }
   function firstOpen() { for (var i = 0; i < LEVELS.length; i++) if (!save.stars[LEVELS[i].id]) return LEVELS[i].id; return 1; }
 
+  function abortAll() {                    // new level / undo: stop every running sequence and clear effects
+    epoch++; busy = 0; override = {}; pendingHide = {}; parts.length = 0;
+    Array.prototype.slice.call(layer.children).forEach(function (c) { if (c !== cv) c.remove(); });
+    clearHint();
+  }
   function start(id) {
     var lv = LEVELS.filter(function (l) { return l.id === id; })[0] || LEVELS[0];
-    game = new E.Game(lv); sel = null; pendingHide = {}; layer.innerHTML = ''; clearHint(); fx = { done: [], swing: [] };
+    abortAll();
+    game = new E.Game(lv); sel = null; winShown = false; placardItems = []; placardReserved = 0; combo = 0; lastDoneMove = -99;
     $('win').classList.add('hidden'); $('banner').classList.add('hidden');
-    show('game'); render(); checkStranded();
-    try { history.replaceState(null, '', '#L' + lv.id); } catch (e) {}
+    show('game'); renderPlacard(); render({ intro: true }); checkStranded();
+    try { history.replaceState(null, '', location.search + '#L' + lv.id); } catch (e) {}
   }
 
-  // ---- render ----
-  function render() {
-    var s = game.state, board = $('board'); board.innerHTML = '';
-    s.slots.forEach(function (c, i) {
-      var col = document.createElement('div');
-      col.className = 'col'; col.dataset.slot = i;
-      if (!c) { col.style.visibility = 'hidden'; col.style.height = '1px'; board.appendChild(col); return; }
-      if (c.kind === 'order') {
-        var pat = document.createElement('div'); pat.className = 'pat';
-        c.pattern.forEach(function (f, k) {
-          var im = document.createElement('img'); im.src = flowerArt(f); if (k < c.flowers.length && c.flowers[k] === f) im.className = 'on'; pat.appendChild(im);
-        });
-        col.appendChild(pat);
-      }
-      var sp = document.createElement('img'); sp.className = 'spool'; sp.src = spoolArt(c); col.appendChild(sp);
-      var cord = document.createElement('div'); cord.className = 'cord' + (c.kind === 'bonus' ? ' bonus' : '');
-      cord.style.height = (c.capacity * PITCH + 8) + 'px';
-      c.flowers.forEach(function (f, k) {
-        var fl = document.createElement('div'); fl.className = 'fl'; fl.style.top = (k * PITCH) + 'px';
-        fl.dataset.slot = i; fl.dataset.idx = k;
-        if (sel && sel.slot === i && k >= sel.idx) fl.classList.add('sel');
-        if (pendingHide[i + ':' + k]) fl.classList.add('hide');
-        var im = document.createElement('img'); im.src = flowerArt(f); fl.appendChild(im); cord.appendChild(fl);
+  // ---- placard (leather, dashed sockets; fabric flowers are sewn in as ropes complete) ----
+  function socketFlower(item) {
+    var f = div('sfl');
+    if (item.kind === 'order') {
+      var n = item.pattern.length;
+      item.pattern.forEach(function (fl, i) {
+        var im = img(flowerArt(fl)), a = (i / n) * Math.PI * 2 - Math.PI / 2;
+        im.style.width = im.style.height = '56%'; im.style.left = (50 + Math.cos(a) * 24 - 28) + '%'; im.style.top = (50 + Math.sin(a) * 24 - 28) + '%'; f.appendChild(im);
       });
-      col.appendChild(cord);
-      if (fx.swing.indexOf(i) >= 0) col.classList.add('swing');
-      fx.done.forEach(function (d) { if (d.slot === i) { var b = document.createElement('img'); b.className = 'burst'; b.src = art('06-burst-pink'); col.appendChild(b); } });
-      board.appendChild(col);
-    });
-    if (s.queue.length) {
-      var q = document.createElement('div'); q.className = 'queue'; q.appendChild(document.createTextNode('Coming up: '));
-      s.queue.forEach(function (c) { var im = document.createElement('img'); im.src = spoolArt(c); q.appendChild(im); });
-      board.appendChild(q);
+    } else f.appendChild(img(flowerArt(item.species)));
+    return f;
+  }
+  function renderPlacard() {
+    var total = game.state.total, box = $('sockets'); box.innerHTML = '';
+    var avail = Math.min(740, innerWidth) - 24 - 20, size = Math.max(24, Math.min(54, Math.floor((avail - (total - 1) * 6) / total)));
+    box.style.setProperty('--sock', size + 'px');
+    for (var i = 0; i < total; i++) {
+      var s = div('sock'); s.dataset.i = i;
+      if (placardItems[i]) s.appendChild(socketFlower(placardItems[i]));
+      box.appendChild(s);
     }
-    fx = { done: [], swing: [] };
-    updateHud();
+    placardReserved = placardItems.filter(Boolean).length;
+    updateTab();
+  }
+  function updateTab() { $('pTab').textContent = placardItems.filter(Boolean).length + '/' + game.state.total; }
+
+  // ---- board ----
+  function layoutFor(n, capMax) {
+    var w = board.clientWidth, h = board.clientHeight;
+    var maxCols = Math.max(1, Math.floor((w + 4) / 70)), rows = Math.ceil(n / maxCols), per = Math.ceil(n / rows);
+    var rowH = (h - 6 - (rows - 1) * 14) / rows, H1 = 110 + capMax * 46;
+    var uW = ((w + 4) / per - 4) / 66, uH = rowH / H1;
+    var u = Math.max(0.62, Math.min(1.55, uW, uH));
+    return { rows: rows, per: per, u: u, pitch: 46 * u, fl: Math.round(40 * u) };
+  }
+  function buildCol(i, o) {
+    o = o || {};
+    var s = game.state, ov = override[i], c = ov ? ov.cord : s.slots[i];
+    var col = div('col'); col.dataset.slot = i;
+    if (!c) { col.style.visibility = 'hidden'; col.style.height = '1px'; return col; }
+    if (ov) col.classList.add('completing');
+    if (c.kind === 'order') {
+      var pat = div('pat');
+      c.pattern.forEach(function (f, k) { var im = img(flowerArt(f)); if (k < c.flowers.length && c.flowers[k] === f) im.className = 'on'; pat.appendChild(im); });
+      col.appendChild(pat);
+    }
+    col.appendChild(img(spoolArt(c), 'spool'));
+    var cord = div('cord' + (c.kind === 'bonus' ? ' bonus' : ''));
+    cord.style.height = (c.capacity * pitch + 8) + 'px'; setRope(cord, cordColor(c));
+    c.flowers.forEach(function (f, k) {
+      var fl = div('fl'); fl.style.setProperty('--k', k); fl.dataset.slot = i; fl.dataset.idx = k;
+      if (sel && sel.slot === i && k >= sel.idx) fl.classList.add('sel');
+      if (pendingHide[i + ':' + k]) fl.classList.add('hide');
+      fl.appendChild(img(flowerArt(f))); cord.appendChild(fl);
+    });
+    col.appendChild(cord);
+    if (o.swing) col.classList.add('swing');
+    if (o.intro) { col.classList.add('intro'); col.style.setProperty('--ci', o.ci || 0); col.style.setProperty('--d', (o.delay || 0) + 's'); }
+    return col;
+  }
+  function render(o) {
+    o = o || {};
+    var s = game.state; board.innerHTML = '';
+    var capMax = Math.max.apply(null, s.slots.map(function (c) { return c ? c.capacity : 0; }).concat(1));
+    var lay = layoutFor(s.slots.length, capMax); pitch = lay.pitch; flSize = lay.fl;
+    board.style.setProperty('--capMax', capMax); board.style.setProperty('--u', lay.u.toFixed(3)); board.style.setProperty('--pitch', pitch + 'px'); board.style.setProperty('--fl', flSize + 'px');
+    var idx = 0, ci = 0;
+    for (var r = 0; r < lay.rows; r++) {
+      var row = div('brow'); row.appendChild(div('shelf'));
+      for (var k = 0; k < lay.per && idx < s.slots.length; k++, idx++) {
+        var introThis = o.intro || (o.introSlots && o.introSlots.indexOf(idx) >= 0);
+        row.appendChild(buildCol(idx, { intro: introThis, ci: ci++, delay: o.delay }));
+      }
+      board.appendChild(row);
+    }
+    renderQueue(); updateHud();
+  }
+  function refreshCol(i, o) {
+    var old = colEl(i); if (!old) return render();
+    var nu = buildCol(i, o); old.replaceWith(nu); return nu;
+  }
+  function renderQueue() {
+    var q = $('queue'); q.innerHTML = ''; var s = game.state;
+    if (!s.queue.length) return;
+    q.appendChild(document.createTextNode('Coming up: '));
+    s.queue.forEach(function (c) { q.appendChild(img(spoolArt(c))); });
   }
   function updateHud() {
     var s = game.state;
     $('lvTitle').textContent = 'Level ' + game.level.id;
     $('lvSub').textContent = 'Moves ' + game.moves + ' \u00b7 Par ' + game.level.par;
-    $('goal').textContent = 'Bouquets ' + s.completed + '/' + s.total;
     $('cUndo').textContent = save.inv.undos; $('cHint').textContent = save.inv.hints; $('cSpool').textContent = save.inv.spools;
     $('undo').classList.toggle('off', !game.history.length || save.inv.undos <= 0);
     $('hint').classList.toggle('off', save.inv.hints <= 0);
     $('spool').classList.toggle('off', !E.canAddSpool(s) || save.inv.spools <= 0);
   }
-  var toastT;
   function toast(msg) {
     if (!msg) return; var t = $('toast'); t.textContent = msg; t.classList.add('on');
     clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('on'); }, 2200);
   }
   function colEl(slot) { return document.querySelector('.col[data-slot="' + slot + '"]'); }
-
-  // ---- physics: a bunch hangs from its first flower and sways; cord stays attached to the spool ----
-  var layer = $('layer');
   function centres(slot, idx, n) {
     var out = [];
     for (var k = idx; k < idx + n; k++) {
@@ -123,66 +244,67 @@
     }
     return out;
   }
-  // Creates sprites for `flowers` starting at `pos` (array of {x,y}). anchor = where the cord leaves the rope.
-  function makeGhost(flowers, pos, anchor) {
-    var g = { nodes: [], anchor: anchor, mode: 'hold', ptr: null, targets: null, done: null, t0: 0, raf: 0, cord: null };
-    flowers.forEach(function (f, i) {
-      var el = document.createElement('div'); el.className = 'gf'; el.style.zIndex = 100 - i;
-      var im = document.createElement('img'); im.src = flowerArt(f); el.appendChild(im); layer.appendChild(el);
-      g.nodes.push({ el: el, x: pos[i].x, y: pos[i].y, vx: 0, vy: 0, rot: 0 });
+
+  // ---- physics: a bunch hangs from its first flower, sways, and is joined by a rope in its source colour ----
+  // No rope above the top flower; a short tail hangs below the last one.
+  function makeGhost(flowers, pos, ropeHex) {
+    var g = { nodes: [], ropes: [], mode: 'hold', ptr: null, targets: null, done: null, t0: 0, raf: 0 };
+    var N = g.nodes, i;
+    flowers.forEach(function () {
+      var r = div('gcord'); r.style.zIndex = 1; setRope(r, ropeHex || PLAIN_COL); layer.appendChild(r); g.ropes.push(r);
     });
-    if (anchor) { g.cord = document.createElement('div'); g.cord.className = 'gcord'; layer.appendChild(g.cord); }
+    flowers.forEach(function (f, i) {
+      var el = div('gf'); el.style.zIndex = 100 - i; el.style.width = el.style.height = flSize + 'px';
+      el.appendChild(img(flowerArt(f))); layer.appendChild(el);
+      N.push({ el: el, x: pos[i].x, y: pos[i].y, vx: 0, vy: 0, rot: 0 });
+    });
     g.last = performance.now();
     function frame(now) {
       var dt = Math.min(2.5, (now - g.last) / 16.67); g.last = now;
-      var N = g.nodes, i, n, tx, ty, k, damp;
+      var tx, ty, k, damp, n;
       for (i = 0; i < N.length; i++) {
         n = N[i];
         if (g.mode === 'hold') {
           if (i === 0) { tx = g.ptr.x; ty = g.ptr.y + 14; k = 0.30; damp = 0.74; }
-          else { tx = N[i - 1].x; ty = N[i - 1].y + PITCH; k = 0.22 + 0.02 * i; damp = 0.80; }
+          else { tx = N[i - 1].x; ty = N[i - 1].y + pitch; k = 0.22 + 0.02 * i; damp = 0.80; }
         } else { tx = g.targets[i].x; ty = g.targets[i].y; k = 0.24; damp = 0.70; }
         n.vx = (n.vx + (tx - n.x) * k * dt) * Math.pow(damp, dt); n.vy = (n.vy + (ty - n.y) * k * dt) * Math.pow(damp, dt);
         n.x += n.vx * dt; n.y += n.vy * dt;
       }
       for (i = 0; i < N.length; i++) {          // tilt follows the lag between a flower and the one above it
         n = N[i];
-        var ref = i === 0 ? { x: n.x - n.vx * 2.2, y: n.y - PITCH } : N[i - 1];
+        var ref = i === 0 ? { x: n.x - n.vx * 2.2, y: n.y - pitch } : N[i - 1];
         var tilt = Math.atan2(n.x - ref.x, Math.max(10, n.y - ref.y)) * 57.3 * 0.9 + (i === 0 ? n.vx * 0.9 : 0);
         n.rot += (Math.max(-32, Math.min(32, tilt)) - n.rot) * 0.5;
-        n.el.style.transform = 'translate(' + (n.x - 22) + 'px,' + (n.y - 22) + 'px) rotate(' + n.rot.toFixed(1) + 'deg)';
-      }
-      if (g.cord) {
-        var dx = N[0].x - g.anchor.x, dy = (N[0].y - 20) - g.anchor.y, len = Math.hypot(dx, dy);
-        g.cord.style.width = len + 'px'; g.cord.style.left = g.anchor.x + 'px'; g.cord.style.top = g.anchor.y + 'px';
-        g.cord.style.transform = 'rotate(' + Math.atan2(dy, dx) + 'rad)';
+        n.el.style.transform = 'translate(' + (n.x - flSize / 2) + 'px,' + (n.y - flSize / 2) + 'px) rotate(' + n.rot.toFixed(1) + 'deg)';
+        // rope from this flower to the next (or a tail below the last)
+        var nx, ny;
+        if (i < N.length - 1) { nx = N[i + 1].x; ny = N[i + 1].y; }
+        else { var px = N.length > 1 ? N[i - 1].x : n.x, py = N.length > 1 ? N[i - 1].y : n.y - 1, ddx = n.x - px, ddy = n.y - py, dl = Math.hypot(ddx, ddy) || 1; nx = n.x + ddx / dl * pitch * 0.5; ny = n.y + ddy / dl * pitch * 0.5; }
+        var rx = nx - n.x, ry = ny - n.y, rope = g.ropes[i];
+        rope.style.width = Math.hypot(rx, ry) + 'px'; rope.style.left = n.x + 'px'; rope.style.top = n.y + 'px';
+        rope.style.transform = 'rotate(' + Math.atan2(ry, rx) + 'rad)';
       }
       if (g.mode === 'settle') {
         var still = N.every(function (m, j) { return Math.hypot(m.x - g.targets[j].x, m.y - g.targets[j].y) < 1.2 && Math.hypot(m.vx, m.vy) < 0.6; });
-        if (still || now - g.t0 > 700) return g.finish();
+        if (still || now - g.t0 > 700 * Math.max(0.2, SPD)) return g.finish();
       }
       g.raf = requestAnimationFrame(frame);
     }
     g.settle = function (targets, done) { g.mode = 'settle'; g.targets = targets; g.done = done; g.t0 = performance.now(); };
     g.finish = function () {
-      cancelAnimationFrame(g.raf); g.nodes.forEach(function (m) { m.el.remove(); }); if (g.cord) g.cord.remove();
+      cancelAnimationFrame(g.raf); g.nodes.forEach(function (m) { m.el.remove(); }); g.ropes.forEach(function (r) { r.remove(); });
       var d = g.done; g.done = null; if (d) d();
     };
     g.raf = requestAnimationFrame(frame);
     return g;
   }
   function petals(x, y) {
-    var im = document.createElement('img'); im.className = 'petals'; im.src = art('06-burst-pink');
-    im.style.left = x + 'px'; im.style.top = y + 'px'; layer.appendChild(im); setTimeout(function () { im.remove(); }, 760);
-  }
-  function anchorFor(slot, idx) {
-    var c = colEl(slot); if (!c) return null;
-    if (idx > 0) { var p = centres(slot, idx - 1, 1); return p && { x: p[0].x, y: p[0].y + 16 }; }
-    var sp = c.querySelector('.spool'); if (!sp) return null; var r = sp.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.bottom - 10 };
+    var im = img(art('06-burst-pink'), 'petals'); im.style.left = x + 'px'; im.style.top = y + 'px';
+    layer.appendChild(im); setTimeout(function () { im.remove(); }, T(760));
   }
 
   // ---- moves ----
-  // `ghost` is the live drag sprite (if the bunch was dragged); otherwise the bunch flies from its rope to the new one.
   function tryMove(from, idx, to, ghost) {
     var move = { from: from, index: idx, to: to }, err = E.check(game.state, move);
     sel = null;
@@ -195,25 +317,31 @@
         else ghost.finish();
         return false;
       }
-      render(); var c2 = colEl(to); if (c2) c2.classList.add('shake');
+      refreshCol(from); var c2 = colEl(to); if (c2) { c2.classList.add('shake'); setTimeout(function () { c2.classList.remove('shake'); }, 400); }
       return false;
     }
     clearHint();
     var flowers = game.state.slots[from].flowers.slice(idx);
     var start = ghost ? ghost.nodes.map(function (m) { return { x: m.x, y: m.y }; }) : centres(from, idx, n);
-    var anchor = ghost ? ghost.anchor : null;
     var oldLen = game.state.slots[to].flowers.length;
+    var raw = E.cloneState(game.state); E.applyRaw(raw, move);      // the rope as it is the instant before it completes
+    var snap = {}; raw.slots.forEach(function (c, i) { if (c && E.isReady(c)) snap[i] = c; });
     var done = game.drag(from, idx, to);
-    fx.done = done; fx.swing = done.filter(function (d) { return game.state.slots[d.slot]; }).map(function (d) { return d.slot; });
+    done.forEach(function (d) { if (snap[d.slot]) override[d.slot] = { cord: snap[d.slot] }; });
     pendingHide = {}; for (var q = 0; q < n; q++) pendingHide[to + ':' + (oldLen + q)] = 1;
-    render();
-    var dst = done.length ? null : centres(to, oldLen, n);
-    if (ghost) ghost.finish();                       // old sprite replaced by a fresh one that lands on the rope
+    refreshCol(from); refreshCol(to); renderQueue(); updateHud();
+    var dst = centres(to, oldLen, n);
+    if (ghost) ghost.finish();
+    function afterLand() {
+      land(to, oldLen, n);
+      done.forEach(function (d) { if (override[d.slot]) startCompletion(d.slot, done.length > 1); else { placardItems.push(d.kind === 'order' ? { kind: 'order', pattern: [d.target] } : { kind: 'colored', species: d.target }); renderPlacard(); refreshCol(d.slot, { swing: true }); } });
+    }
     if (start && dst) {
-      var g2 = makeGhost(flowers, start, null);
+      var g2 = makeGhost(flowers, start, null); g2.ropes.forEach(function (r) { r.style.display = 'none'; });
       if (ghost) g2.nodes.forEach(function (m, i) { m.vx = ghost.nodes[i].vx; m.vy = ghost.nodes[i].vy; m.rot = ghost.nodes[i].rot; });
-      g2.settle(dst, function () { land(to, oldLen, n); });
-    } else { pendingHide = {}; document.querySelectorAll('.fl.hide').forEach(function (e) { e.classList.remove('hide'); }); done.forEach(function (d) { var c = colEl(d.slot); if (c) { var r = c.getBoundingClientRect(); petals(r.left + r.width / 2, r.top + 90); } }); }
+      busy++; var ep = epoch;
+      g2.settle(dst, function () { if (ep !== epoch) return; busy--; afterLand(); checkWin(); });
+    } else { pendingHide = {}; afterLand(); }
     afterChange();
     return true;
   }
@@ -223,12 +351,88 @@
       var el = document.querySelector('.fl[data-slot="' + slot + '"][data-idx="' + k + '"]');
       if (!el) continue;
       el.classList.remove('hide'); el.classList.add('bounce');
-      var r = el.getBoundingClientRect(); petals(r.left + 22, r.top + 22);
+      var r = el.getBoundingClientRect(); petals(r.left + r.width / 2, r.top + r.height / 2);
     }
+  }
+
+  // ---- completion: glow + check, flowers fly up zig-zagging, spool lifts and rewinds, flies to the placard,
+  //      unwinds thread into the next socket and the fabric flower is sewn in from the stem up ----
+  function startCompletion(slot, multi) {
+    var ep = epoch, ov = override[slot]; if (!ov) return;
+    var cord = ov.cord, col = colEl(slot), hex = cordColor(cord); busy++;
+    function end() { if (ep !== epoch) return; busy--; checkWin(); }
+    if (!col) { delete override[slot]; placardItems.push({ kind: cord.kind === 'order' ? 'order' : 'colored', species: cord.target, pattern: cord.pattern }); renderPlacard(); refreshCol(slot, { swing: true }); return end(); }
+    var cr = col.getBoundingClientRect(), sock = reserveSocket();
+    // 1. glow + check, affirmation, confetti
+    combo = (game.moves - lastDoneMove <= 6) ? combo + 1 : 1; lastDoneMove = game.moves;
+    var gl = img(art('06-check-glow'), 'glow'); gl.style.left = (cr.left + cr.width / 2) + 'px'; gl.style.top = (cr.top + 70) + 'px'; layer.appendChild(gl); setTimeout(function () { gl.remove(); }, T(950));
+    var af = div('affirm'); af.textContent = WORDS[Math.min(combo, WORDS.length) - 1]; layer.appendChild(af); setTimeout(function () { af.remove(); }, T(1400));
+    emitConfetti(cr.left + cr.width / 2, cr.top + 90, 26 + combo * 6);
+    // 2. flowers fly up to the spool, zig-zagging, leaving a colour trail
+    later(560, function () {
+      col = colEl(slot); if (!col) return end();
+      var spoolEl = col.querySelector('.spool'), cordEl = col.querySelector('.cord');
+      col.classList.add('lift');
+      var sr = spoolEl.getBoundingClientRect(), ex = sr.left + sr.width / 2, ey = sr.top + sr.height * 0.45;
+      var sprites = Array.prototype.slice.call(col.querySelectorAll('.fl')).map(function (el, i) {
+        var r = el.getBoundingClientRect(), g = div('gf'); g.style.width = g.style.height = r.width + 'px'; g.style.zIndex = 90 - i;
+        g.appendChild(img(flowerArt(cord.flowers[i]))); layer.appendChild(g); el.classList.add('hide');
+        return { g: g, w: r.width, x0: r.left + r.width / 2, y0: r.top + r.height / 2, c: cord.kind === 'order' ? SPOOL_COL[E.FLOWERS[cord.flowers[i]]] : hex, i: i };
+      });
+      later(260, function () { if (cordEl) cordEl.classList.add('rewind'); });
+      var dur = 620 + sprites.length * 50;
+      tween(dur, function (t) {
+        sprites.forEach(function (s) {
+          var tt = Math.max(0, Math.min(1, (t * dur - s.i * 50) / 620)), e = ease(tt);
+          var amp = 30 * Math.pow(1 - tt, 0.7) * (s.i % 2 ? 1 : -1), x = s.x0 + (ex - s.x0) * e + Math.sin(tt * Math.PI * 3) * amp, y = s.y0 + (ey - s.y0) * e;
+          var sc = 1 - 0.45 * tt, rot = Math.cos(tt * Math.PI * 3) * 28 * (1 - tt);
+          s.g.style.transform = 'translate(' + (x - s.w / 2) + 'px,' + (y - s.w / 2) + 'px) rotate(' + rot.toFixed(1) + 'deg) scale(' + sc.toFixed(2) + ')';
+          s.g.style.opacity = tt > 0.9 ? String((1 - tt) * 10) : '1';
+          if (tt > 0 && tt < 1) emitTrail(x, y + 6, s.c);
+        });
+      }, function () {
+        sprites.forEach(function (s) { s.g.remove(); });
+        // 3. spool leaves its shelf, a queued spool swings in
+        var sr2 = spoolEl.getBoundingClientRect(), sp = div('sp'); sp.appendChild(img(spoolArt(cord))); layer.appendChild(sp);
+        spoolEl.style.visibility = 'hidden'; if (cordEl) cordEl.style.display = 'none';
+        var x0 = sr2.left + sr2.width / 2, y0 = sr2.top + sr2.height / 2, w0 = sr2.width;
+        delete override[slot]; refreshCol(slot, { swing: true, intro: true, delay: 0.45 });
+        // 4. fly to the placard, hover under the socket
+        var sk = socketRect(sock.i), tx = sk.x, ty = sk.y + sk.h / 2 + 38;
+        tween(600, function (t) {
+          var e = ease(t), x = x0 + (tx - x0) * e, y = y0 + (ty - y0) * e - Math.sin(t * Math.PI) * 36, sc = 1.18 - 0.2 * e;
+          sp.style.transform = 'translate(' + (x - 25) + 'px,' + (y - 30) + 'px) scale(' + sc.toFixed(2) + ') rotate(' + (Math.sin(t * Math.PI * 2) * 8).toFixed(1) + 'deg)';
+        }, function () {
+          // 5. thread unwinds up into the socket while the flower is sewn in from the stem up
+          var th = div('thread'); setRope(th, hex); layer.appendChild(th);
+          var baseY = ty - 34, topY = sk.y;
+          var sfl = socketFlower(cord.kind === 'order' ? { kind: 'order', pattern: cord.pattern } : { kind: 'colored', species: cord.target });
+          sfl.classList.add('grow'); sk.el.appendChild(sfl);
+          tween(520, function (t) {
+            var h = (baseY - topY) * ease(t); th.style.left = tx + 'px'; th.style.top = (baseY - h) + 'px'; th.style.height = h + 'px';
+          }, function () {
+            placardItems[sock.i] = cord.kind === 'order' ? { kind: 'order', pattern: cord.pattern } : { kind: 'colored', species: cord.target };
+            var ring = div('ring'); sk.el.appendChild(ring); setTimeout(function () { ring.remove(); }, T(650));
+            var tab = $('pTab'); updateTab(); tab.classList.remove('tick'); void tab.offsetWidth; tab.classList.add('tick');
+            petals(tx, sk.y);
+            tween(260, function (t) { sp.style.opacity = String(1 - t); th.style.opacity = String(1 - t); }, function () { sp.remove(); th.remove(); end(); });
+          });
+        });
+      });
+    });
+  }
+  function reserveSocket() { var i = placardReserved++; return { i: i }; }
+  function socketRect(i) {
+    var el = document.querySelector('.sock[data-i="' + i + '"]') || $('sockets'), r = el.getBoundingClientRect();
+    return { el: el, x: r.left + r.width / 2, y: r.top + r.height / 2, h: r.height };
+  }
+  function checkWin() {
+    if (!game || !game.isWon() || busy > 0 || winShown) return;
+    winShown = true; setTimeout(win, T(600));
   }
   function afterChange() {
     $('banner').classList.add('hidden');
-    if (game.isWon()) return win();
+    if (game.isWon()) return checkWin();
     checkStranded();
   }
   function checkStranded() {
@@ -249,15 +453,17 @@
     $('winStars').innerHTML = [1, 2, 3].map(function (n) { return '<span class="' + (n <= st ? '' : 'off') + '">\u2605</span>'; }).join('');
     $('winInfo').textContent = game.moves + ' moves \u00b7 par ' + game.level.par;
     $('next').style.display = id < LEVELS.length ? '' : 'none';
-    setTimeout(function () { $('win').classList.remove('hidden'); }, 700);
+    $('win').classList.remove('hidden');
   }
 
   // ---- tools ----
   function clearHint() { clearTimeout(hintTimer); document.querySelectorAll('.hintFrom,.hintTo,.pulse').forEach(function (e) { e.classList.remove('hintFrom', 'hintTo', 'pulse'); }); }
+  function whenIdle(fn) { if (busy === 0) return fn(); setTimeout(function () { whenIdle(fn); }, 80); }
   $('undo').onclick = function () {
     if (!game.history.length) return toast('Nothing to undo.');
     if (save.inv.undos <= 0) return toast('No undos left. They refill tomorrow.');
-    save.inv.undos--; persist(); game.undo(); sel = null; pendingHide = {}; clearHint(); render(); afterChange();
+    save.inv.undos--; persist(); game.undo(); sel = null; abortAll();
+    placardItems.length = Math.min(placardItems.length, game.state.completed); renderPlacard(); render(); afterChange();
   };
   $('hint').onclick = function () {
     if (save.inv.hints <= 0) return toast('No hints left. They refill tomorrow.');
@@ -266,8 +472,7 @@
       var h = E.hint(game.state); if (!h) return toast('No way out from here. Try Undo.');
       save.inv.hints--; persist(); updateHud(); clearHint();
       if (h.type === 'addSpool') { $('spool').classList.add('pulse'); return toast('Add the extra spool.'); }
-      var fl = document.querySelector('.fl[data-slot="' + h.move.from + '"][data-idx="' + h.move.index + '"]');
-      if (fl) fl.classList.add('hintFrom'); var c = colEl(h.move.to); if (c) c.classList.add('hintTo');
+      var c = colEl(h.move.to); if (c) c.classList.add('hintTo');
       document.querySelectorAll('.fl[data-slot="' + h.move.from + '"]').forEach(function (e) { if (+e.dataset.idx >= h.move.index) e.classList.add('hintFrom'); });
       hintTimer = setTimeout(clearHint, 4000);
     }, 20);
@@ -275,12 +480,13 @@
   $('spool').onclick = function () {
     if (!E.canAddSpool(game.state)) return toast('One extra spool per level.');
     if (save.inv.spools <= 0) return toast('No spools left. A new one arrives tomorrow.');
-    save.inv.spools--; persist(); game.addSpool(); fx.swing = [game.state.slots.length - 1]; clearHint(); render(); afterChange();
+    whenIdle(function () {
+      save.inv.spools--; persist(); game.addSpool(); clearHint(); render({ introSlots: [game.state.slots.length - 1] }); afterChange();
+    });
   };
   $('reset').onclick = function () { start(game.level.id); };
 
   // ---- pointer: drag a bunch or tap-tap ----
-  var board = $('board');
   board.addEventListener('pointerdown', function (ev) {
     var fl = ev.target.closest('.fl'), col = ev.target.closest('.col');
     drag = { fl: fl, col: col, x: ev.clientX, y: ev.clientY, moved: false, ghost: null };
@@ -289,10 +495,10 @@
   window.addEventListener('pointermove', function (ev) {
     if (!drag) return;
     if (!drag.moved && drag.fl && Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) > 8) {
-      var cord = game.state.slots[drag.slot], n = cord.flowers.length - drag.idx, pos = centres(drag.slot, drag.idx, n);
+      var cord = game.state.slots[drag.slot], n = cord ? cord.flowers.length - drag.idx : 0, pos = n > 0 ? centres(drag.slot, drag.idx, n) : null;
       if (pos) {
         drag.moved = true; sel = null; clearHint();
-        drag.n = n; drag.ghost = makeGhost(cord.flowers.slice(drag.idx), pos, anchorFor(drag.slot, drag.idx));
+        drag.n = n; drag.ghost = makeGhost(cord.flowers.slice(drag.idx), pos, cordColor(cord));
         drag.ghost.ptr = { x: pos[0].x, y: pos[0].y };
         document.querySelectorAll('.fl[data-slot="' + drag.slot + '"]').forEach(function (e) { if (+e.dataset.idx >= drag.idx) e.classList.add('dragging'); });
       }
@@ -305,41 +511,43 @@
   });
   function colUnder(x, y) {
     var el = document.elementFromPoint(x, y), c = el && el.closest && el.closest('.col');
-    if (c) return c;
+    if (c && !c.classList.contains('completing')) return c;
     var best = null, bd = 1e9;                       // forgiving drop: nearest column horizontally
     document.querySelectorAll('.col').forEach(function (cc) {
-      if (cc.style.visibility === 'hidden') return;
+      if (cc.style.visibility === 'hidden' || cc.classList.contains('completing')) return;
       var r = cc.getBoundingClientRect(); if (y < r.top - 20 || y > r.bottom + 20) return;
       var d = Math.abs(x - (r.left + r.width / 2)); if (d < bd && d < 50) { bd = d; best = cc; }
     });
     return best;
+  }
+  function springBack(d) {
+    var home = centres(d.slot, d.idx, d.n);
+    if (home) d.ghost.settle(home, function () { document.querySelectorAll('.fl.dragging').forEach(function (e) { e.classList.remove('dragging'); }); });
+    else d.ghost.finish();
   }
   window.addEventListener('pointerup', function (ev) {
     if (!drag) return; var d = drag; drag = null;
     document.querySelectorAll('.col.drop').forEach(function (c) { c.classList.remove('drop'); });
     if (d.ghost) {
       var tc = colUnder(ev.clientX, ev.clientY);
-      if (tc && +tc.dataset.slot !== d.slot) tryMove(d.slot, d.idx, +tc.dataset.slot, d.ghost);
-      else {                                         // dropped nowhere: spring back
-        var home = centres(d.slot, d.idx, d.n);
-        if (home) d.ghost.settle(home, function () { document.querySelectorAll('.fl.dragging').forEach(function (e) { e.classList.remove('dragging'); }); }); else d.ghost.finish();
-      }
+      if (tc && +tc.dataset.slot !== d.slot) tryMove(d.slot, d.idx, +tc.dataset.slot, d.ghost); else springBack(d);
       return;
     }
-    var up = ev.target.closest && ev.target.closest('.col'); if (!up || !game || $('game').classList.contains('hidden')) return;
-    var slot = +up.dataset.slot;
+    var up = ev.target.closest && ev.target.closest('.col'); if (!up || !game || $('game').classList.contains('hidden') || up.classList.contains('completing')) return;
+    var slot = +up.dataset.slot, prev = sel;
     if (d.fl) {
       if (sel && sel.slot !== slot) return void tryMove(sel.slot, sel.idx, slot);
-      if (sel && sel.slot === slot && sel.idx === d.idx) { sel = null; } else { sel = { slot: slot, idx: d.idx }; }
-      render();
+      if (sel && sel.slot === slot && sel.idx === d.idx) sel = null; else sel = { slot: slot, idx: d.idx };
+      refreshCol(slot);
     } else if (sel) {
-      tryMove(sel.slot, sel.idx, slot);
+      tryMove(sel.slot, sel.idx, slot); if (prev) refreshCol(prev.slot);
     }
   });
   window.addEventListener('pointercancel', function () {
     if (drag && drag.ghost) drag.ghost.finish();
     drag = null; document.querySelectorAll('.dragging,.drop').forEach(function (e) { e.classList.remove('dragging', 'drop'); });
   });
+  window.addEventListener('resize', function () { if (game && !$('game').classList.contains('hidden') && busy === 0) { renderPlacard(); render(); } });
 
   // ---- themes (backdrop + UI colours change together) ----
   function setTheme(t) {
@@ -362,6 +570,6 @@
   $('replay').onclick = function () { start(game.level.id); };
   $('winLevels').onclick = function () { $('win').classList.add('hidden'); buildLevels(); show('levels'); };
   buildLevels();
-  var m = /^#L(\d+)$/.exec(location.hash); if (m) start(+m[1]);
-  window.__pg = { get game() { return game; }, E: E, tryMove: tryMove, save: save };
+  var m = /#L(\d+)$/.exec(location.hash); if (m) start(+m[1]);
+  window.__pg = { get game() { return game; }, E: E, tryMove: tryMove, save: save, busy: function () { return busy; }, get placard() { return placardItems; } };
 })();

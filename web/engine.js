@@ -58,12 +58,12 @@
     }
     return done;
   }
-  function apply(s, m) {
+  function applyRaw(s, m) {      // move without completing anything (used to snapshot a rope about to complete)
     var e = check(s, m); if (e) throw new Error(e);
     var bunch = s.slots[m.from].flowers.splice(m.index);
     Array.prototype.push.apply(s.slots[m.to].flowers, bunch);
-    return resolve(s);
   }
+  function apply(s, m) { applyRaw(s, m); return resolve(s); }
   function addSpool(s) {
     if (!canAddSpool(s)) throw new Error('extraSpoolUsed');
     s.slots.push({ kind: 'bonus', capacity: BONUS_CAPACITY, flowers: [] }); s.extraUsed = true;
@@ -179,7 +179,7 @@
   Game.prototype.stars = function () { return this.isWon() ? stars(this.level, this.moves) : 0; };
 
   var api = { FLOWERS: FLOWERS, BONUS_CAPACITY: BONUS_CAPACITY, makeState: makeState, cloneState: cloneState, check: check,
-              apply: apply, legalMoves: legalMoves, actions: actions, perform: perform, addSpool: addSpool, canAddSpool: canAddSpool,
+              apply: apply, applyRaw: applyRaw, isReady: isReady, legalMoves: legalMoves, actions: actions, perform: perform, addSpool: addSpool, canAddSpool: canAddSpool,
               isWon: isWon, solve: solve, isStranded: isStranded, hint: hint, stars: stars, Game: Game, key: key };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PGEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -21,10 +21,11 @@
       <button class="chip" id="back" aria-label="Levels">&#9776;</button>
       <div class="title"><b id="lvTitle"></b><span id="lvSub"></span></div>
       <button class="chip" id="themeBtn" aria-label="Theme">&#127912;</button>
-      <div class="goal" id="goal"></div>
     </header>
     <div id="banner" class="banner hidden"></div>
+    <div id="placard"><div id="pTab">0/0</div><div id="sockets"></div></div>
     <main id="board"></main>
+    <div id="queue" class="queue"></div>
     <div id="toast" class="toast"></div>
     <footer>
       <button class="tool" id="undo" aria-label="Undo"><img src="art/07-button-undo.png" alt=""><i id="cUndo"></i></button>
@@ -38,7 +39,7 @@
     <div id="grid"></div>
     <button class="link" id="closeLevels">Close</button>
   </section>
-  <div id="layer"></div>
+  <div id="layer"><canvas id="fxc"></canvas></div>
   <div id="win" class="overlay hidden">
     <div class="card">
       <img src="art/06-burst-pink.png" class="burst" alt="">
