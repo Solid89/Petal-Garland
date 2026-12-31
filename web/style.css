@@ -55,7 +55,7 @@ header .title span { font-size:12px; opacity:.75; }
 .cord { position:absolute; left:50%; top:calc(84px * var(--u)); width:calc(8px * var(--u)); margin-left:calc(-4px * var(--u)); border-radius:4px; z-index:0; background:repeating-linear-gradient(135deg, var(--cc) 0 3px, var(--cc2) 3px 6px); }
 .cord.bonus { background:repeating-linear-gradient(135deg, var(--cc) 0 3px, var(--cc2) 3px 6px); opacity:.95; }
 .cord.rewind { animation:rewind calc(.55s * var(--spd)) ease-in forwards; }
-@keyframes rewind { from{clip-path:inset(0 -40px 0 -40px)} to{clip-path:inset(0 -40px 100% -40px)} }
+@keyframes rewind { from{clip-path:inset(-10px -40px -90px -40px)} to{clip-path:inset(0 -40px 100% -40px)} }
 .fl { position:absolute; left:50%; width:var(--fl); height:var(--fl); margin-left:calc(var(--fl) / -2); z-index:3; touch-action:none; cursor:grab; top:calc(22px * var(--u) + var(--k) * var(--pitch)); }
 .fl img { width:100%; height:100%; pointer-events:none; display:block; }
 .fl.sel img { transform:scale(1.12); outline:3px dashed var(--rose); outline-offset:-4px; border-radius:50%; }
@@ -63,14 +63,14 @@ header .title span { font-size:12px; opacity:.75; }
 .fl.dragging { opacity:.2; }
 .fl.hide { opacity:0; }
 .fl.bounce img { animation:bounce calc(.45s * var(--spd)) ease-out; }
-@keyframes bounce { 0%{transform:scale(.7)} 55%{transform:scale(1.18)} 100%{transform:scale(1)} }
+@keyframes bounce { 0%{transform:scale(1)} 40%{transform:scale(1.2)} 100%{transform:scale(1)} }
 .col.completing { pointer-events:none; }
 .col.shake { animation:shake .35s; }
 @keyframes shake { 20%{transform:translateX(-6px)} 40%{transform:translateX(6px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(4px)} }
 
 /* level start / queued spool: spool unwinds and lets the rope down, flowers pop as it passes */
 .col.intro .cord { animation:unroll calc(.6s * var(--spd)) ease-out both; animation-delay:calc((var(--d, 0s) + var(--ci, 0) * .09s) * var(--spd)); }
-@keyframes unroll { from{clip-path:inset(0 -40px 100% -40px)} to{clip-path:inset(0 -40px 0 -40px)} }
+@keyframes unroll { from{clip-path:inset(0 -40px 100% -40px)} to{clip-path:inset(-10px -40px -90px -40px)} }
 .col.intro .fl img { animation:popin calc(.38s * var(--spd)) ease-out both; animation-delay:calc((var(--d, 0s) + var(--ci, 0) * .09s + .1s + var(--k) * .075s) * var(--spd)); }
 @keyframes popin { from{transform:scale(0) rotate(-40deg); opacity:0} 70%{transform:scale(1.2) rotate(6deg); opacity:1} to{transform:scale(1) rotate(0)} }
 .col.intro .spool { animation:wobble calc(.7s * var(--spd)) ease-in-out both; animation-delay:calc((var(--d, 0s) + var(--ci, 0) * .09s) * var(--spd)); }

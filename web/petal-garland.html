@@ -62,7 +62,7 @@ header .title span { font-size:12px; opacity:.75; }
 .cord { position:absolute; left:50%; top:calc(84px * var(--u)); width:calc(8px * var(--u)); margin-left:calc(-4px * var(--u)); border-radius:4px; z-index:0; background:repeating-linear-gradient(135deg, var(--cc) 0 3px, var(--cc2) 3px 6px); }
 .cord.bonus { background:repeating-linear-gradient(135deg, var(--cc) 0 3px, var(--cc2) 3px 6px); opacity:.95; }
 .cord.rewind { animation:rewind calc(.55s * var(--spd)) ease-in forwards; }
-@keyframes rewind { from{clip-path:inset(0 -40px 0 -40px)} to{clip-path:inset(0 -40px 100% -40px)} }
+@keyframes rewind { from{clip-path:inset(-10px -40px -90px -40px)} to{clip-path:inset(0 -40px 100% -40px)} }
 .fl { position:absolute; left:50%; width:var(--fl); height:var(--fl); margin-left:calc(var(--fl) / -2); z-index:3; touch-action:none; cursor:grab; top:calc(22px * var(--u) + var(--k) * var(--pitch)); }
 .fl img { width:100%; height:100%; pointer-events:none; display:block; }
 .fl.sel img { transform:scale(1.12); outline:3px dashed var(--rose); outline-offset:-4px; border-radius:50%; }
@@ -70,14 +70,14 @@ header .title span { font-size:12px; opacity:.75; }
 .fl.dragging { opacity:.2; }
 .fl.hide { opacity:0; }
 .fl.bounce img { animation:bounce calc(.45s * var(--spd)) ease-out; }
-@keyframes bounce { 0%{transform:scale(.7)} 55%{transform:scale(1.18)} 100%{transform:scale(1)} }
+@keyframes bounce { 0%{transform:scale(1)} 40%{transform:scale(1.2)} 100%{transform:scale(1)} }
 .col.completing { pointer-events:none; }
 .col.shake { animation:shake .35s; }
 @keyframes shake { 20%{transform:translateX(-6px)} 40%{transform:translateX(6px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(4px)} }
 
 /* level start / queued spool: spool unwinds and lets the rope down, flowers pop as it passes */
 .col.intro .cord { animation:unroll calc(.6s * var(--spd)) ease-out both; animation-delay:calc((var(--d, 0s) + var(--ci, 0) * .09s) * var(--spd)); }
-@keyframes unroll { from{clip-path:inset(0 -40px 100% -40px)} to{clip-path:inset(0 -40px 0 -40px)} }
+@keyframes unroll { from{clip-path:inset(0 -40px 100% -40px)} to{clip-path:inset(-10px -40px -90px -40px)} }
 .col.intro .fl img { animation:popin calc(.38s * var(--spd)) ease-out both; animation-delay:calc((var(--d, 0s) + var(--ci, 0) * .09s + .1s + var(--k) * .075s) * var(--spd)); }
 @keyframes popin { from{transform:scale(0) rotate(-40deg); opacity:0} 70%{transform:scale(1.2) rotate(6deg); opacity:1} to{transform:scale(1) rotate(0)} }
 .col.intro .spool { animation:wobble calc(.7s * var(--spd)) ease-in-out both; animation-delay:calc((var(--d, 0s) + var(--ci, 0) * .09s) * var(--spd)); }
@@ -515,6 +515,14 @@ window.PG_PREVIEWS=[{"capacity":4,"cords":[{"capacity":4,"flowers":[2,3,2,4],"ki
     }
     loop();
   }
+  function emitLeaves(x, y, n) {
+    var cols = ['#6aa84f', '#8bc34a', '#4e8f3a', '#a5d66b', '#f8bbd0'];
+    for (var i = 0; i < n; i++) {
+      var a = -Math.PI / 2 + (Math.random() - 0.5) * 2.6, sp = 2 + Math.random() * 4;
+      parts.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1.5, life: 1, decay: 0.02 + Math.random() * 0.012, r: 4 + Math.random() * 3, col: cols[i % cols.length], g: 0.16, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.5, petal: true });
+    }
+    loop();
+  }
   function loop() {
     if (looping) return; looping = true;
     (function step() {
@@ -598,6 +606,7 @@ window.PG_PREVIEWS=[{"capacity":4,"cords":[{"capacity":4,"flowers":[2,3,2,4],"ki
     var u = Math.max(0.62, Math.min(1.55, uW, uH));
     return { rows: rows, per: per, u: u, pitch: 46 * u, fl: Math.round(40 * u) };
   }
+  var lay0 = { u: 1 };
   function buildCol(i, o) {
     o = o || {};
     var s = game.state, ov = override[i], c = ov ? ov.cord : s.slots[i];
@@ -611,7 +620,7 @@ window.PG_PREVIEWS=[{"capacity":4,"cords":[{"capacity":4,"flowers":[2,3,2,4],"ki
     }
     col.appendChild(img(spoolArt(c), 'spool'));
     var cord = div('cord' + (c.kind === 'bonus' ? ' bonus' : ''));
-    cord.style.height = (c.capacity * pitch + 8) + 'px'; setRope(cord, cordColor(c));
+    cord.style.height = Math.round(22 * lay0.u + (c.capacity - 1) * pitch + flSize * 0.78) + 'px'; setRope(cord, cordColor(c));
     c.flowers.forEach(function (f, k) {
       var fl = div('fl'); fl.style.setProperty('--k', k); fl.dataset.slot = i; fl.dataset.idx = k;
       if (sel && sel.slot === i && k >= sel.idx) fl.classList.add('sel');
@@ -630,7 +639,7 @@ window.PG_PREVIEWS=[{"capacity":4,"cords":[{"capacity":4,"flowers":[2,3,2,4],"ki
     o = o || {};
     var s = game.state; board.innerHTML = '';
     var capMax = Math.max.apply(null, s.slots.map(function (c) { return c ? c.capacity : 0; }).concat(1));
-    var lay = layoutFor(s.slots.length, capMax); pitch = lay.pitch; flSize = lay.fl;
+    var lay = layoutFor(s.slots.length, capMax); lay0 = lay; pitch = lay.pitch; flSize = lay.fl;
     board.style.setProperty('--capMax', capMax); board.style.setProperty('--u', lay.u.toFixed(3)); board.style.setProperty('--pitch', pitch + 'px'); board.style.setProperty('--fl', flSize + 'px');
     var idx = 0, ci = 0;
     for (var r = 0; r < lay.rows; r++) {
@@ -696,6 +705,11 @@ window.PG_PREVIEWS=[{"capacity":4,"cords":[{"capacity":4,"flowers":[2,3,2,4],"ki
       var tx, ty, k, damp, n;
       for (i = 0; i < N.length; i++) {
         n = N[i];
+        if (g.mode === 'land') {
+          var lt = Math.max(0, Math.min(1, (now - g.t0 - i * g.stag) / g.dur)), le = 1 - Math.pow(1 - lt, 3.2);
+          n.x = n.sx + (g.targets[i].x - n.sx) * le; n.y = n.sy + (g.targets[i].y - n.sy) * le; n.vx = n.vy = 0; n.rot = n.sr * (1 - le);
+          continue;
+        }
         if (g.mode === 'hold') {
           if (i === 0) { tx = g.ptr.x; ty = g.ptr.y + 14; k = 0.30; damp = 0.74; }
           else { tx = N[i - 1].x; ty = N[i - 1].y + pitch; k = 0.22 + 0.02 * i; damp = 0.80; }
@@ -707,7 +721,7 @@ window.PG_PREVIEWS=[{"capacity":4,"cords":[{"capacity":4,"flowers":[2,3,2,4],"ki
         n = N[i];
         var ref = i === 0 ? { x: n.x - n.vx * 2.2, y: n.y - pitch } : N[i - 1];
         var tilt = Math.atan2(n.x - ref.x, Math.max(10, n.y - ref.y)) * 57.3 * 0.9 + (i === 0 ? n.vx * 0.9 : 0);
-        n.rot += (Math.max(-32, Math.min(32, tilt)) - n.rot) * 0.5;
+        if (g.mode !== 'land') n.rot += (Math.max(-32, Math.min(32, tilt)) - n.rot) * 0.5;
         n.el.style.transform = 'translate(' + (n.x - flSize / 2) + 'px,' + (n.y - flSize / 2) + 'px) rotate(' + n.rot.toFixed(1) + 'deg)';
         // rope from this flower to the next (or a tail below the last)
         var nx, ny;
@@ -717,12 +731,20 @@ window.PG_PREVIEWS=[{"capacity":4,"cords":[{"capacity":4,"flowers":[2,3,2,4],"ki
         rope.style.width = Math.hypot(rx, ry) + 'px'; rope.style.left = n.x + 'px'; rope.style.top = n.y + 'px';
         rope.style.transform = 'rotate(' + Math.atan2(ry, rx) + 'rad)';
       }
+      if (g.mode === 'land' && now - g.t0 >= g.dur + (N.length - 1) * g.stag) return g.finish();
       if (g.mode === 'settle') {
         var still = N.every(function (m, j) { return Math.hypot(m.x - g.targets[j].x, m.y - g.targets[j].y) < 1.2 && Math.hypot(m.vx, m.vy) < 0.6; });
         if (still || now - g.t0 > 700 * Math.max(0.2, SPD)) return g.finish();
       }
       g.raf = requestAnimationFrame(frame);
     }
+    // Valid drop: the bunch arrives with speed and decelerates to a gentle stop (like an airplane landing).
+    g.land = function (targets, done) {
+      g.mode = 'land'; g.targets = targets; g.done = done; g.t0 = performance.now();
+      var far = 0; N.forEach(function (m, j) { m.sx = m.x; m.sy = m.y; m.sr = m.rot; far = Math.max(far, Math.hypot(targets[j].x - m.x, targets[j].y - m.y)); });
+      g.dur = (300 + Math.min(260, far * 0.8)) * Math.max(0.05, SPD);
+      g.stag = 34 * Math.max(0.05, SPD);
+    };
     g.settle = function (targets, done) { g.mode = 'settle'; g.targets = targets; g.done = done; g.t0 = performance.now(); };
     g.finish = function () {
       cancelAnimationFrame(g.raf); g.nodes.forEach(function (m) { m.el.remove(); }); g.ropes.forEach(function (r) { r.remove(); });
@@ -786,7 +808,7 @@ window.PG_PREVIEWS=[{"capacity":4,"cords":[{"capacity":4,"flowers":[2,3,2,4],"ki
       var g2 = makeGhost(flowers, start, null, flags); g2.ropes.forEach(function (r) { r.style.display = 'none'; });
       if (ghost) g2.nodes.forEach(function (m, i) { m.vx = ghost.nodes[i].vx; m.vy = ghost.nodes[i].vy; m.rot = ghost.nodes[i].rot; });
       busy++; var ep = epoch;
-      g2.settle(dst, function () { if (ep !== epoch) return; busy--; afterLand(); checkWin(); });
+      g2.land(dst, function () { if (ep !== epoch) return; busy--; afterLand(); checkWin(); });
     } else { afterLand(); }
     afterChange();
     return true;
@@ -802,14 +824,16 @@ window.PG_PREVIEWS=[{"capacity":4,"cords":[{"capacity":4,"flowers":[2,3,2,4],"ki
       else petals(x, y);
     });
   }
-  function land(slot, from, n) {                    // valid drop: bounce + a petal burst per flower
+  function land(slot, from, n) {                    // valid drop: every flower pulses; now and then a leaf and petal splash
+    var lastEl = null;
     for (var k = from; k < from + n; k++) {
       delete pendingHide[slot + ':' + k];
       var el = document.querySelector('.fl[data-slot="' + slot + '"][data-idx="' + k + '"]');
       if (!el) continue;
-      el.classList.remove('hide'); el.classList.add('bounce');
-      var r = el.getBoundingClientRect(); petals(r.left + r.width / 2, r.top + r.height / 2);
+      el.classList.remove('hide'); el.classList.add('bounce');          // every flower pulses once on landing
+      lastEl = el;
     }
+    if (lastEl && Math.random() < 0.4) { var r = lastEl.getBoundingClientRect(); petals(r.left + r.width / 2, r.top + r.height / 2); emitLeaves(r.left + r.width / 2, r.top + r.height / 2, 12); }
   }
 
   // ---- completion: glow + check, flowers fly up zig-zagging, spool lifts and rewinds, flies to the placard,
@@ -855,14 +879,14 @@ window.PG_PREVIEWS=[{"capacity":4,"cords":[{"capacity":4,"flowers":[2,3,2,4],"ki
         var x0 = sr2.left + sr2.width / 2, y0 = sr2.top + sr2.height / 2, w0 = sr2.width;
         delete override[slot]; refreshCol(slot, { swing: true, intro: true, delay: 0.45 });
         // 4. fly to the placard, hover under the socket
-        var sk = socketRect(sock.i), tx = sk.x, ty = sk.y + sk.h / 2 + 38;
+        var sk = socketRect(sock.i), tx = sk.x, ty = sk.y + sk.h / 2 + 118;
         tween(600, function (t) {
-          var e = ease(t), x = x0 + (tx - x0) * e, y = y0 + (ty - y0) * e - Math.sin(t * Math.PI) * 36, sc = 1.18 - 0.2 * e;
+          var e = ease(t), x = x0 + (tx - x0) * e, y = y0 + (ty - y0) * e - Math.sin(t * Math.PI) * 36, sc = 1.18 - 0.12 * e;
           sp.style.transform = 'translate(' + (x - 25) + 'px,' + (y - 30) + 'px) scale(' + sc.toFixed(2) + ') rotate(' + (Math.sin(t * Math.PI * 2) * 8).toFixed(1) + 'deg)';
         }, function () {
           // 5. thread unwinds up into the socket while the flower is sewn in from the stem up
           var th = div('thread'); setRope(th, hex); layer.appendChild(th);
-          var baseY = ty - 34, topY = sk.y;
+          var baseY = ty - 38, topY = sk.y + sk.h / 2;
           var sfl = socketFlower(cord.kind === 'order' ? { kind: 'order', pattern: cord.pattern } : { kind: 'colored', species: cord.target });
           sfl.classList.add('grow'); sk.el.appendChild(sfl);
           tween(520, function (t) {
