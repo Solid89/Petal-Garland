@@ -35,4 +35,16 @@ for n in 1...30 {
 let enc = JSONEncoder()
 enc.outputFormatting = [.prettyPrinted, .sortedKeys]
 try enc.encode(levels).write(to: URL(fileURLWithPath: out))
+// Parity data for ports: the Swift solver's solution (moves as [from, index, to]) per level.
+if CommandLine.arguments.count > 2 {
+    var parity: [[String: [[Int]]]] = []
+    for l in levels {
+        guard case .solved(let p) = Solver.solve(l.makeState(), allowExtra: false, maxNodes: 300_000) else { continue }
+        let moves: [[Int]] = p.compactMap { if case .move(let m) = $0 { return [m.from, m.index, m.to] } else { return nil } }
+        parity.append(["\(l.id)": moves])
+    }
+    let pe = JSONEncoder(); pe.outputFormatting = [.sortedKeys]
+    try pe.encode(parity).write(to: URL(fileURLWithPath: CommandLine.arguments[2]))
+    print("wrote parity \(CommandLine.arguments[2])")
+}
 print("wrote \(out)")

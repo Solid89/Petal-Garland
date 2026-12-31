@@ -1,0 +1,185 @@
+// Petal Garland rules engine: a port of PetalGarlandCore (Swift). Works in browsers and Node.
+(function (root) {
+  'use strict';
+  var FLOWERS = { 1: 'rose', 2: 'daisy', 3: 'sunflower', 4: 'tulip', 5: 'lavender', 6: 'marigold',
+                  7: 'iris', 8: 'cherry', 9: 'protea', 10: 'orchid', 11: 'peony', 12: 'trumpet' };
+  var BONUS_CAPACITY = 4;
+
+  function cloneCord(c) {
+    return c && { kind: c.kind, target: c.target, capacity: c.capacity, flowers: c.flowers.slice(), pattern: c.pattern };
+  }
+  function cloneState(s) {
+    return { slots: s.slots.map(cloneCord), queue: s.queue.map(cloneCord),
+             completed: s.completed, total: s.total, extraUsed: s.extraUsed };
+  }
+  function makeState(level) {
+    var total = level.cords.concat(level.queue).filter(function (c) { return c.kind === 'colored' || c.kind === 'order'; }).length;
+    return { slots: level.cords.map(function (c) { return cloneCord({ kind: c.kind, target: c.target, capacity: c.capacity, flowers: c.flowers || [], pattern: c.pattern }); }),
+             queue: level.queue.map(function (c) { return cloneCord({ kind: c.kind, target: c.target, capacity: c.capacity, flowers: c.flowers || [], pattern: c.pattern }); }),
+             completed: 0, total: total, extraUsed: false };
+  }
+  function space(c) { return c.capacity - c.flowers.length; }
+  function isReady(c) {
+    if (c.kind === 'order') return c.flowers.length === c.pattern.length && c.flowers.every(function (f, i) { return f === c.pattern[i]; });
+    if (c.kind !== 'colored' || c.flowers.length !== c.capacity) return false;
+    return c.flowers.every(function (f) { return f === c.target; });
+  }
+  function isWon(s) { return s.completed >= s.total; }
+  function canAddSpool(s) { return !s.extraUsed && !isWon(s); }
+
+  // Returns null if legal, else 'noSuchCord' | 'emptyHandle' | 'sameCord' | 'notEnoughSpace' | 'mismatch'.
+  function check(s, m) {
+    if (m.from === m.to) return 'sameCord';
+    var src = s.slots[m.from], dst = s.slots[m.to];
+    if (!src || !dst) return 'noSuchCord';
+    if (m.index < 0 || m.index >= src.flowers.length) return 'emptyHandle';
+    var bunch = src.flowers.slice(m.index);
+    if (space(dst) < bunch.length) return 'notEnoughSpace';
+    if (dst.kind === 'order') {
+      for (var k = 0; k < bunch.length; k++) if (dst.pattern[dst.flowers.length + k] !== bunch[k]) return 'mismatch';
+      return null;
+    }
+    if (dst.kind === 'bonus' || dst.flowers.length === 0) return null;
+    return dst.flowers[dst.flowers.length - 1] === bunch[0] ? null : 'mismatch';
+  }
+  // Completes every ready spool; queued spools swing into the freed slot. Returns completed slot indices.
+  function resolve(s) {
+    var done = [], again = true;
+    while (again) {
+      again = false;
+      for (var i = 0; i < s.slots.length; i++) {
+        var c = s.slots[i];
+        if (!c || !isReady(c)) continue;
+        done.push({ slot: i, kind: c.kind, target: c.kind === 'order' ? c.pattern[0] : c.target });
+        s.completed++;
+        s.slots[i] = s.queue.length ? s.queue.shift() : null;
+        again = true; break;
+      }
+    }
+    return done;
+  }
+  function apply(s, m) {
+    var e = check(s, m); if (e) throw new Error(e);
+    var bunch = s.slots[m.from].flowers.splice(m.index);
+    Array.prototype.push.apply(s.slots[m.to].flowers, bunch);
+    return resolve(s);
+  }
+  function addSpool(s) {
+    if (!canAddSpool(s)) throw new Error('extraSpoolUsed');
+    s.slots.push({ kind: 'bonus', capacity: BONUS_CAPACITY, flowers: [] }); s.extraUsed = true;
+  }
+  function legalMoves(s) {
+    var out = [];
+    for (var a = 0; a < s.slots.length; a++) {
+      var src = s.slots[a]; if (!src) continue;
+      for (var i = 0; i < src.flowers.length; i++)
+        for (var b = 0; b < s.slots.length; b++) {
+          if (b === a || !s.slots[b]) continue;
+          var m = { from: a, index: i, to: b };
+          if (!check(s, m)) out.push(m);
+        }
+    }
+    return out;
+  }
+  function actions(s, allowExtra) {
+    var a = legalMoves(s).map(function (m) { return { type: 'move', move: m }; });
+    if (allowExtra && canAddSpool(s)) a.push({ type: 'addSpool' });
+    return a;
+  }
+  function perform(s, a) { if (a.type === 'move') apply(s, a.move); else addSpool(s); }
+  function enc(c) {
+    var k = c.kind === 'colored' ? 1 : c.kind === 'plain' ? 2 : c.kind === 'bonus' ? 3 : 4;
+    return k + ',' + (c.target || 0) + ',' + c.capacity + ',' + c.flowers.join('.') + (c.pattern ? '|' + c.pattern.join('.') : '');
+  }
+  function key(s) {
+    var live = s.slots.filter(Boolean).map(enc).sort();
+    return s.completed + ';' + (s.extraUsed ? 1 : 0) + ';' + live.join('/') + ';' + s.queue.map(enc).join('/');
+  }
+
+  // ---- Solver: weighted A* (weight 2), same heuristic as the Swift core ----
+  function estimate(s) {
+    var h = 0;
+    s.slots.forEach(function (c) {
+      if (!c) return;
+      for (var i = 1; i < c.flowers.length; i++) if (c.flowers[i] !== c.flowers[i - 1]) h++;
+    });
+    return h + (s.total - s.completed);
+  }
+  function Heap() { this.a = []; }
+  Heap.prototype.push = function (f, i) {
+    var a = this.a; a.push([f, i]); var n = a.length - 1;
+    while (n > 0) { var p = (n - 1) >> 1; if (a[p][0] <= a[n][0]) break; var t = a[p]; a[p] = a[n]; a[n] = t; n = p; }
+  };
+  Heap.prototype.pop = function () {
+    var a = this.a, top = a[0], last = a.pop();
+    if (a.length) {
+      a[0] = last; var i = 0;
+      for (;;) {
+        var l = 2 * i + 1, r = l + 1, m = i;
+        if (l < a.length && a[l][0] < a[m][0]) m = l;
+        if (r < a.length && a[r][0] < a[m][0]) m = r;
+        if (m === i) break; var t = a[i]; a[i] = a[m]; a[m] = t; i = m;
+      }
+    }
+    return top;
+  };
+  // Returns {status:'solved', actions:[...]} | {status:'unsolvable'} | {status:'gaveUp'}.
+  function solve(start, opts) {
+    opts = opts || {};
+    var allowExtra = !!opts.allowExtra, maxNodes = opts.maxNodes || 60000, weight = opts.weight || 2;
+    if (isWon(start)) return { status: 'solved', actions: [] };
+    var nodes = [{ s: start, parent: -1, action: null, g: 0 }], best = {}, heap = new Heap();
+    best[key(start)] = 0; heap.push(weight * estimate(start), 0);
+    while (heap.a.length) {
+      var idx = heap.pop()[1], n = nodes[idx];
+      if (isWon(n.s)) {
+        var path = [], i = idx;
+        while (nodes[i].parent >= 0) { path.push(nodes[i].action); i = nodes[i].parent; }
+        return { status: 'solved', actions: path.reverse() };
+      }
+      var acts = actions(n.s, allowExtra);
+      for (var k = 0; k < acts.length; k++) {
+        var t = cloneState(n.s);
+        try { perform(t, acts[k]); } catch (e) { continue; }
+        var g = n.g + 1, kk = key(t);
+        if (best[kk] !== undefined && best[kk] <= g) continue;
+        best[kk] = g;
+        if (nodes.length > maxNodes) return { status: 'gaveUp' };
+        nodes.push({ s: t, parent: idx, action: acts[k], g: g });
+        heap.push(g + weight * estimate(t), nodes.length - 1);
+      }
+    }
+    return { status: 'unsolvable' };
+  }
+  function isStranded(s, maxNodes) { return solve(s, { allowExtra: true, maxNodes: maxNodes || 40000 }).status === 'unsolvable'; }
+  function hint(s) {
+    var r = solve(s, { allowExtra: false });
+    if (r.status === 'solved' && r.actions.length) return r.actions[0];
+    r = solve(s, { allowExtra: true });
+    return r.status === 'solved' && r.actions.length ? r.actions[0] : null;
+  }
+  function stars(level, moves) { return moves <= level.par ? 3 : (moves <= level.par * 1.5 ? 2 : 1); }
+
+  // ---- Game session: moves, undo, stars ----
+  function Game(level) { this.level = level; this.state = makeState(level); this.moves = 0; this.history = []; this.usedUndo = false; }
+  Game.prototype.drag = function (from, index, to) {
+    var next = cloneState(this.state), done = apply(next, { from: from, index: index, to: to });
+    this.history.push({ s: this.state, moves: this.moves }); this.state = next; this.moves++; return done;
+  };
+  Game.prototype.addSpool = function () {
+    if (!canAddSpool(this.state)) return false;
+    var next = cloneState(this.state); addSpool(next);
+    this.history.push({ s: this.state, moves: this.moves }); this.state = next; return true;
+  };
+  Game.prototype.undo = function () {
+    var h = this.history.pop(); if (!h) return false;
+    this.state = h.s; this.moves = h.moves; this.usedUndo = true; return true;
+  };
+  Game.prototype.isWon = function () { return isWon(this.state); };
+  Game.prototype.stars = function () { return this.isWon() ? stars(this.level, this.moves) : 0; };
+
+  var api = { FLOWERS: FLOWERS, BONUS_CAPACITY: BONUS_CAPACITY, makeState: makeState, cloneState: cloneState, check: check,
+              apply: apply, legalMoves: legalMoves, actions: actions, perform: perform, addSpool: addSpool, canAddSpool: canAddSpool,
+              isWon: isWon, solve: solve, isStranded: isStranded, hint: hint, stars: stars, Game: Game, key: key };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PGEngine = api;
+})(typeof window !== 'undefined' ? window : globalThis);

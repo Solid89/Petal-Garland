@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Petal Garland (web preview)</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <section id="title" class="screen">
+    <img class="logo" src="art/16-logo-petal-garland.png" alt="Petal Garland">
+    <img class="fox" src="art/10-companion-fox.png" alt="">
+    <button class="big" id="play">Play</button>
+    <button class="link" id="levelsBtn">Levels</button>
+    <p class="note">Web preview. All 30 Spring Cottage levels are open for testing.</p>
+  </section>
+  <section id="game" class="screen hidden">
+    <header>
+      <button class="chip" id="back" aria-label="Levels">&#9776;</button>
+      <div class="title"><b id="lvTitle"></b><span id="lvSub"></span></div>
+      <div class="goal" id="goal"></div>
+    </header>
+    <div id="banner" class="banner hidden"></div>
+    <main id="board"></main>
+    <div id="toast" class="toast"></div>
+    <footer>
+      <button class="tool" id="undo" aria-label="Undo"><img src="art/07-button-undo.png" alt=""><i id="cUndo"></i></button>
+      <button class="tool" id="hint" aria-label="Hint"><img src="art/07-button-hint.png" alt=""><i id="cHint"></i></button>
+      <button class="tool" id="spool" aria-label="Add Spool"><img src="art/07-button-pink.png" alt=""><img class="over" src="art/03-spool-white.png" alt=""><i id="cSpool"></i></button>
+      <button class="tool" id="reset" aria-label="Reset"><img src="art/07-button-restart.png" alt=""></button>
+    </footer>
+  </section>
+  <section id="levels" class="screen hidden">
+    <h2>Spring Cottage</h2>
+    <div id="grid"></div>
+    <button class="link" id="closeLevels">Close</button>
+  </section>
+  <div id="win" class="overlay hidden">
+    <div class="card">
+      <img src="art/06-burst-pink.png" class="burst" alt="">
+      <h2>Bouquet delivered!</h2>
+      <div id="winStars" class="stars"></div>
+      <p id="winInfo"></p>
+      <div class="row"><button class="big" id="next">Next level</button><button class="link" id="replay">Replay</button><button class="link" id="winLevels">Levels</button></div>
+    </div>
+  </div>
+</div>
+<script src="engine.js"></script>
+<script src="levels.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
