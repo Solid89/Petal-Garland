@@ -99,10 +99,10 @@ footer { width:100%; display:flex; justify-content:center; gap:14px; padding:6px
 .stars .off { color:#e6d3c9; }
 .card .row { display:flex; flex-direction:column; align-items:center; gap:4px; margin-top:10px; }
 #levels { gap:8px; }
-#grid { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; width:100%; max-width:420px; overflow:auto; padding:6px; touch-action:pan-y; }
-#grid button { background:var(--cream); border-radius:14px; border:2px dashed var(--edge); padding:8px 0; font-weight:800; font-size:16px; display:flex; flex-direction:column; align-items:center; }
-#grid button small { color:#f0b429; font-size:11px; height:14px; }
-#grid button.ord::after { content:"order"; font-size:9px; font-weight:600; opacity:.6; }
+#grid, .lgrid { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; width:100%; max-width:420px; overflow:auto; padding:6px; touch-action:pan-y; }
+#grid button, .lgrid button { background:var(--cream); border-radius:14px; border:2px dashed var(--edge); padding:8px 0; font-weight:800; font-size:16px; display:flex; flex-direction:column; align-items:center; }
+#grid button small, .lgrid button small { color:#f0b429; font-size:11px; height:14px; }
+#grid button.ord::after, .lgrid button.ord::after { content:"order"; font-size:9px; font-weight:600; opacity:.6; }
 
 /* effects layer: dragged bunch, flights, thread, affirmations, particles */
 #layer { position:fixed; inset:0; pointer-events:none; z-index:60; overflow:hidden; }
@@ -119,3 +119,13 @@ footer { width:100%; display:flex; justify-content:center; gap:14px; padding:6px
 @keyframes pop { from{transform:scale(.3); opacity:1} to{transform:scale(1.3); opacity:0} }
 #layer .affirm { position:absolute; left:50%; top:34%; transform:translate(-50%,-50%); font-weight:900; font-size:44px; color:#fff; -webkit-text-stroke:2px var(--rose); paint-order:stroke fill; letter-spacing:1px; white-space:nowrap; animation:affirm calc(1.3s * var(--spd)) ease-out forwards; }
 @keyframes affirm { 0%{transform:translate(-50%,-50%) scale(.3); opacity:0} 22%{transform:translate(-50%,-50%) scale(1.2); opacity:1} 38%{transform:translate(-50%,-50%) scale(1)} 80%{opacity:1} 100%{transform:translate(-50%,-90%) scale(1); opacity:0} }
+
+/* mystery buds + frozen flowers */
+.fl .cd { position:absolute; right:-5px; top:-6px; min-width:19px; height:19px; border-radius:10px; background:#5b8fc7; color:#fff; font-weight:800; font-size:12px; display:flex; align-items:center; justify-content:center; border:2px solid #fff; z-index:4; pointer-events:none; }
+.fl.frozen img { filter:saturate(1.1); }
+.fl.bloom img { animation:bloom calc(.6s * var(--spd)) ease-out; }
+@keyframes bloom { 0%{transform:scale(.4) rotate(-25deg)} 55%{transform:scale(1.28) rotate(6deg)} 100%{transform:scale(1) rotate(0)} }
+#layer .shards { position:absolute; width:90px; height:90px; margin:-45px 0 0 -45px; animation:shatter calc(.8s * var(--spd)) ease-out forwards; }
+@keyframes shatter { from{transform:scale(.4) rotate(0); opacity:1} to{transform:scale(1.5) rotate(25deg); opacity:0} }
+#levels { overflow:auto; justify-content:flex-start; touch-action:pan-y; }
+#levels h3 { margin:10px 0 0; font-size:14px; background:var(--cream); padding:3px 12px; border-radius:10px; border:2px dashed var(--edge); }

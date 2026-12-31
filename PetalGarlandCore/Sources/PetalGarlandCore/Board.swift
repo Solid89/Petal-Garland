@@ -25,13 +25,71 @@ public struct Cord: Hashable, Codable, Sendable {
     public var flowers: [Flower]
     /// Order rope only: the pattern, top (spool end) to free end. `capacity` equals its length.
     public var pattern: [Flower]?
+    /// Parallel to `flowers` when non-empty: true = unrevealed mystery bud (revealed when it becomes the free end).
+    public var hidden: [Bool]
+    /// Parallel to `flowers` when non-empty: moves left until that frozen flower thaws (0 = not frozen).
+    public var frozen: [Int]
 
-    public init(kind: Kind, target: Flower? = nil, capacity: Int, flowers: [Flower] = [], pattern: [Flower]? = nil) {
+    public init(kind: Kind, target: Flower? = nil, capacity: Int, flowers: [Flower] = [], pattern: [Flower]? = nil,
+                hidden: [Bool] = [], frozen: [Int] = []) {
         self.kind = kind
         self.target = target
         self.capacity = capacity
         self.flowers = flowers
         self.pattern = pattern
+        self.hidden = hidden
+        self.frozen = frozen
+    }
+
+    enum CodingKeys: String, CodingKey { case kind, target, capacity, flowers, pattern, hidden, frozen }
+    public init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        kind = try c.decode(Kind.self, forKey: .kind)
+        target = try c.decodeIfPresent(Flower.self, forKey: .target)
+        capacity = try c.decode(Int.self, forKey: .capacity)
+        flowers = try c.decodeIfPresent([Flower].self, forKey: .flowers) ?? []
+        pattern = try c.decodeIfPresent([Flower].self, forKey: .pattern)
+        hidden = try c.decodeIfPresent([Bool].self, forKey: .hidden) ?? []
+        frozen = try c.decodeIfPresent([Int].self, forKey: .frozen) ?? []
+    }
+
+    public func encode(to e: Encoder) throws {
+        var c = e.container(keyedBy: CodingKeys.self)
+        try c.encode(kind, forKey: .kind)
+        try c.encodeIfPresent(target, forKey: .target)
+        try c.encode(capacity, forKey: .capacity)
+        try c.encode(flowers, forKey: .flowers)
+        try c.encodeIfPresent(pattern, forKey: .pattern)
+        if !hidden.isEmpty { try c.encode(hidden, forKey: .hidden) }
+        if !frozen.isEmpty { try c.encode(frozen, forKey: .frozen) }
+    }
+
+    public func isHidden(_ i: Int) -> Bool { hidden.indices.contains(i) && hidden[i] }
+    public func freeze(_ i: Int) -> Int { frozen.indices.contains(i) ? frozen[i] : 0 }
+    public var hasFrozen: Bool { frozen.contains { $0 > 0 } }
+
+    /// Removes `index...` and returns the flowers with their flags.
+    mutating func take(from index: Int) -> (flowers: [Flower], hidden: [Bool], frozen: [Int]) {
+        let n = flowers.count - index
+        let out = (Array(flowers[index...]),
+                   hidden.isEmpty ? Array(repeating: false, count: n) : Array(hidden[index...]),
+                   frozen.isEmpty ? Array(repeating: 0, count: n) : Array(frozen[index...]))
+        flowers.removeSubrange(index...)
+        if !hidden.isEmpty { hidden.removeSubrange(index...) }
+        if !frozen.isEmpty { frozen.removeSubrange(index...) }
+        return out
+    }
+    mutating func give(_ t: (flowers: [Flower], hidden: [Bool], frozen: [Int])) {
+        let before = flowers.count
+        if !hidden.isEmpty || t.hidden.contains(true) {
+            if hidden.isEmpty { hidden = Array(repeating: false, count: before) }
+            hidden.append(contentsOf: t.hidden)
+        }
+        if !frozen.isEmpty || t.frozen.contains(where: { $0 > 0 }) {
+            if frozen.isEmpty { frozen = Array(repeating: 0, count: before) }
+            frozen.append(contentsOf: t.frozen)
+        }
+        flowers.append(contentsOf: t.flowers)
     }
 
     public static func order(_ pattern: [Flower], flowers: [Flower] = []) -> Cord {
@@ -46,6 +104,7 @@ public struct Cord: Hashable, Codable, Sendable {
 
     /// Full of one species and that species is this spool's target.
     public var isReady: Bool {
+        if hasFrozen { return false }
         if kind == .order { return flowers == pattern }
         guard kind == .colored, let t = target, flowers.count == capacity else { return false }
         return flowers.allSatisfy { $0 == t }
@@ -67,6 +126,10 @@ public enum Action: Hashable, Codable, Sendable {
 public enum MoveError: Error, Equatable, Sendable {
     case noSuchCord, emptyHandle, sameCord
     case notEnoughSpace
+    /// The grabbed flower is an unrevealed bud (uncover it first).
+    case hiddenHandle
+    /// A frozen flower can't be moved or covered until it thaws.
+    case frozen
     /// Bottom flower must match the connecting flower (the tooltip reason).
     case mismatch
 }
@@ -92,6 +155,9 @@ public struct BoardState: Hashable, Codable, Sendable {
         guard slots.indices.contains(m.from), slots.indices.contains(m.to),
               let src = slots[m.from], let dst = slots[m.to] else { return .noSuchCord }
         guard src.flowers.indices.contains(m.index) else { return .emptyHandle }
+        if src.frozen.indices.contains(where: { $0 >= m.index && src.frozen[$0] > 0 }) { return .frozen }
+        if src.isHidden(m.index) { return .hiddenHandle }
+        if !dst.flowers.isEmpty, dst.freeze(dst.flowers.count - 1) > 0 { return .frozen }
         let bunch = Array(src.flowers[m.index...])
         guard dst.space >= bunch.count else { return .notEnoughSpace }
         if dst.kind == .order {
@@ -108,10 +174,12 @@ public struct BoardState: Hashable, Codable, Sendable {
     @discardableResult
     public mutating func apply(_ m: Move) throws -> [Flower] {
         if let e = check(m) { throw e }
-        let bunch = Array(slots[m.from]!.flowers[m.index...])
-        slots[m.from]!.flowers.removeSubrange(m.index...)
-        slots[m.to]!.flowers.append(contentsOf: bunch)
-        return resolve()
+        let bunch = slots[m.from]!.take(from: m.index)
+        slots[m.to]!.give(bunch)
+        tickFrozen()
+        let done = resolve()
+        reveal()
+        return done
     }
 
     public var canAddSpool: Bool { extraUsed == false && !isWon }
@@ -139,6 +207,27 @@ public struct BoardState: Hashable, Codable, Sendable {
             }
         }
         return done
+    }
+
+    /// Every successful move melts each frozen flower one step; at zero it thaws (ice shards in the UI).
+    mutating func tickFrozen() {
+        for i in slots.indices {
+            guard var c = slots[i], c.hasFrozen else { continue }
+            for j in c.frozen.indices where c.frozen[j] > 0 {
+                c.frozen[j] -= 1
+                if c.frozen[j] == 0, c.hidden.indices.contains(j) { c.hidden[j] = false }
+            }
+            slots[i] = c
+        }
+    }
+
+    /// A mystery bud that becomes the free end blooms into its flower (stays revealed).
+    public mutating func reveal() {
+        for i in slots.indices {
+            guard var c = slots[i], !c.hidden.isEmpty, c.hidden[c.hidden.count - 1], c.freeze(c.hidden.count - 1) == 0 else { continue }
+            c.hidden[c.hidden.count - 1] = false
+            slots[i] = c
+        }
     }
 
     // MARK: Enumeration
@@ -173,8 +262,21 @@ public struct BoardState: Hashable, Codable, Sendable {
     /// Order-independent key: slots are interchangeable (queue refill ignores slot position).
     var canonicalKey: [UInt8] {
         func enc(_ c: Cord) -> [UInt8] {
-            [c.kind == .colored ? 1 : (c.kind == .plain ? 2 : (c.kind == .bonus ? 3 : 4)), UInt8(c.target?.rawValue ?? 0), UInt8(c.capacity), UInt8(c.flowers.count)]
-                + c.flowers.map { UInt8($0.rawValue) } + (c.pattern ?? []).map { UInt8($0.rawValue) }
+            var out: [UInt8] = []
+            switch c.kind {
+            case .colored: out.append(1)
+            case .plain: out.append(2)
+            case .bonus: out.append(3)
+            case .order: out.append(4)
+            }
+            out.append(UInt8(c.target?.rawValue ?? 0))
+            out.append(UInt8(c.capacity))
+            out.append(UInt8(c.flowers.count))
+            for f in c.flowers { out.append(UInt8(f.rawValue)) }
+            for f in c.pattern ?? [] { out.append(UInt8(f.rawValue)) }
+            if !c.hidden.isEmpty { out.append(200); for h in c.hidden { out.append(h ? 1 : 0) } }
+            if !c.frozen.isEmpty { out.append(201); for z in c.frozen { out.append(UInt8(min(z, 250))) } }
+            return out
         }
         let live = slots.compactMap { $0 }.map(enc).sorted { $0.lexicographicallyPrecedes($1) }
         var k: [UInt8] = [UInt8(completed), extraUsed ? 1 : 0, UInt8(live.count)]

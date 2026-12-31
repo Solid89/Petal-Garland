@@ -24,8 +24,15 @@ public struct LevelSpec: Sendable {
     public var ordered: Bool          // customer pattern order
     public var minPar: Int
     public var maxPar: Int
+    /// Mystery buds hidden on the opening board (never on a free end, so each is uncovered by play).
+    public var buds: Int = 0
+    /// Frozen flowers on the opening board and their thaw countdowns (moves).
+    public var frozen: Int = 0
+    public var frozenMoves: ClosedRange<Int> = 5...8
     public init(id: Int, name: String, capacity: Int, species: [Flower], onBoard: Int, queued: Int,
-                emptySpools: Int, ordered: Bool, minPar: Int = 0, maxPar: Int = 40) {
+                emptySpools: Int, ordered: Bool, minPar: Int = 0, maxPar: Int = 40,
+                buds: Int = 0, frozen: Int = 0, frozenMoves: ClosedRange<Int> = 5...8) {
+        self.buds = buds; self.frozen = frozen; self.frozenMoves = frozenMoves
         self.id = id; self.name = name; self.capacity = capacity; self.species = species
         self.onBoard = onBoard; self.queued = queued; self.emptySpools = emptySpools
         self.ordered = ordered; self.minPar = minPar; self.maxPar = maxPar
@@ -86,6 +93,27 @@ public enum Generator {
             board.shuffle(using: &rng)
             // Skip boards that start already complete or with a ready spool.
             if board.contains(where: { $0.isReady }) { continue }
+            // Mystery buds (never on a free end) and frozen flowers (anywhere on a non-order rope).
+            if spec.buds > 0 {
+                var spots: [(Int, Int)] = []
+                for (ci, c) in board.enumerated() where c.kind != .order { for fi in 0..<max(0, c.flowers.count - 1) { spots.append((ci, fi)) } }
+                spots.shuffle(using: &rng)
+                for (ci, fi) in spots.prefix(spec.buds) {
+                    if board[ci].hidden.isEmpty { board[ci].hidden = Array(repeating: false, count: board[ci].flowers.count) }
+                    board[ci].hidden[fi] = true
+                }
+            }
+            if spec.frozen > 0 {
+                var spots: [(Int, Int)] = []
+                for (ci, c) in board.enumerated() where c.kind != .order { for fi in 0..<c.flowers.count { spots.append((ci, fi)) } }
+                spots.shuffle(using: &rng)
+                for (ci, fi) in spots.prefix(spec.frozen) {
+                    if board[ci].frozen.isEmpty { board[ci].frozen = Array(repeating: 0, count: board[ci].flowers.count) }
+                    if board[ci].hidden.isEmpty { board[ci].hidden = Array(repeating: false, count: board[ci].flowers.count) }
+                    board[ci].frozen[fi] = Int.random(in: spec.frozenMoves, using: &rng)
+                    board[ci].hidden[fi] = true
+                }
+            }
             var level = LevelData(id: spec.id, name: spec.name, capacity: cap, cords: board, queue: queue)
             if level.makeState().resolveProbe() { continue }
             switch Solver.solve(level.makeState(), allowExtra: false, maxNodes: 40_000) {

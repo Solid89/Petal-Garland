@@ -113,6 +113,58 @@ final class CoreTests: XCTestCase {
         XCTAssertTrue(s.isWon)
     }
 
+    func testMysteryBudIsRevealedWhenUncoveredAndCannotBeGrabbedWhileHidden() throws {
+        // rose(top), bud(tulip, hidden), daisy(free end). The bud sits under the rose and above the daisy.
+        var cord = plain(6, [.rose, .tulip, .daisy]); cord.hidden = [false, true, false]
+        var s = state([cord, plain(6), plain(6, [.daisy])])
+        XCTAssertEqual(s.check(Move(from: 0, index: 1, to: 1)), .hiddenHandle)   // can't grab a bud directly
+        try s.apply(Move(from: 0, index: 2, to: 2))                              // move the daisy away: the bud is now the free end
+        XCTAssertFalse(s.slots[0]!.isHidden(1))                                  // it bloomed
+        XCTAssertNil(s.check(Move(from: 0, index: 1, to: 1)))                    // now grabbable
+    }
+
+    func testBuddedFlowerTravelsHiddenInsideAGrabbedBunch() throws {
+        var cord = plain(6, [.rose, .tulip, .daisy, .iris]); cord.hidden = [false, false, true, false]
+        var s = state([cord, plain(6)])
+        try s.apply(Move(from: 0, index: 1, to: 1))                              // tulip, (bud daisy), iris
+        XCTAssertEqual(s.slots[1]!.flowers, [.tulip, .daisy, .iris])
+        XCTAssertTrue(s.slots[1]!.isHidden(1))                                   // still hidden mid-rope
+    }
+
+    func testFrozenFlowerCannotBeMovedOrCoveredAndThawsAfterMoves() throws {
+        var a = plain(6, [.rose, .daisy]); a.frozen = [0, 2]; a.hidden = [false, true]
+        var s = state([a, plain(6, [.tulip]), plain(6), plain(6)])
+        XCTAssertEqual(s.check(Move(from: 0, index: 1, to: 2)), .frozen)         // frozen can't be grabbed
+        XCTAssertEqual(s.check(Move(from: 0, index: 0, to: 2)), .frozen)         // bunch above a frozen one drags it too
+        XCTAssertEqual(s.check(Move(from: 1, index: 0, to: 0)), .frozen)         // can't cover a frozen free end
+        try s.apply(Move(from: 1, index: 0, to: 2))                              // move 1 (frozen 2 -> 1)
+        XCTAssertEqual(s.slots[0]!.freeze(1), 1)
+        try s.apply(Move(from: 2, index: 0, to: 3))                              // move 2 -> thawed
+        XCTAssertEqual(s.slots[0]!.freeze(1), 0)
+        XCTAssertFalse(s.slots[0]!.isHidden(1))
+        XCTAssertNil(s.check(Move(from: 0, index: 1, to: 2)))                    // free to move now
+    }
+
+    func testFrozenSurvivesUndo() throws {
+        var a = plain(6, [.rose, .daisy]); a.frozen = [0, 3]; a.hidden = [false, true]
+        let lvl = LevelData(id: 1, name: "t", capacity: 6, cords: [colored(.rose, 6), a, plain(6, [.tulip]), plain(6)], par: 9)
+        var g = Game(level: lvl)
+        try g.drag(from: 2, index: 0, to: 3)
+        XCTAssertEqual(g.state.slots[1]!.freeze(1), 2)
+        XCTAssertTrue(g.undo())
+        XCTAssertEqual(g.state.slots[1]!.freeze(1), 3)
+    }
+
+    func testPreviewLevelsDecodeAndSolve() throws {
+        let previews = try LevelLibrary.worldPreviews()
+        XCTAssertFalse(previews.isEmpty)
+        for l in previews {
+            if case .solved = Solver.solve(l.makeState(), allowExtra: false, maxNodes: 300_000) {} else { XCTFail("preview \(l.id) unsolved") }
+        }
+        XCTAssertTrue(previews.contains { $0.cords.contains { $0.hidden.contains(true) } })
+        XCTAssertTrue(previews.contains { $0.cords.contains { $0.hasFrozen } })
+    }
+
     func testGameUndoAndStars() throws {
         let lvl = LevelData(id: 1, name: "t", capacity: 3,
                             cords: [colored(.rose, 3, [.rose, .rose]), plain(3, [.rose]), plain(3)], par: 1)

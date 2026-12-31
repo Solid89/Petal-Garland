@@ -21,8 +21,10 @@ public struct LevelData: Codable, Hashable, Sendable {
 
     public func makeState() -> BoardState {
         let goals = (cords + queue).filter { $0.kind == .colored || $0.kind == .order }.count
-        return BoardState(slots: cords.map { Optional($0) }, queue: queue,
-                          completed: 0, totalColored: goals, extraUsed: false)
+        var st = BoardState(slots: cords.map { Optional($0) }, queue: queue,
+                            completed: 0, totalColored: goals, extraUsed: false)
+        st.reveal()
+        return st
     }
 
     /// The customer order pattern on this level, if any.
@@ -37,6 +39,14 @@ public struct LevelData: Codable, Hashable, Sendable {
 }
 
 public enum LevelLibrary {
+    /// Mechanic preview levels: Summer Market (mystery buds, 31-40) and Winter Greenhouse (frozen flowers, 91-100).
+    public static func worldPreviews() throws -> [LevelData] {
+        guard let url = Bundle.module.url(forResource: "world-previews", withExtension: "json") else {
+            throw CocoaError(.fileNoSuchFile)
+        }
+        return try JSONDecoder().decode([LevelData].self, from: Data(contentsOf: url))
+    }
+
     /// Spring Cottage, levels 1-30.
     public static func springCottage() throws -> [LevelData] {
         guard let url = Bundle.module.url(forResource: "spring-cottage", withExtension: "json") else {

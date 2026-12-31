@@ -1,9 +1,10 @@
 (function () {
   'use strict';
-  var E = window.PGEngine, LEVELS = window.PG_LEVELS;
+  var E = window.PGEngine, LEVELS = window.PG_LEVELS, PREVIEWS = window.PG_PREVIEWS || [], ALL = LEVELS.concat(PREVIEWS);
   var $ = function (id) { return document.getElementById(id); };
   var REASONS = {
     mismatch: "The bottom flower has to match the flower it joins. (Orders only take their pattern.)",
+    hiddenHandle: "That's a mystery bud. It blooms when nothing is below it.",
     notEnoughSpace: "That bunch won't fit there.", sameCord: "", emptyHandle: "", noSuchCord: ""
   };
   // Test hook: ?speed=0.08 plays every animation 12x faster.
@@ -43,7 +44,8 @@
   function div(cls) { var d = document.createElement('div'); if (cls) d.className = cls; return d; }
   function art(name) { return (window.PG_ART && window.PG_ART[name]) || 'art/' + name + '.png'; }
   function img(src, cls) { var im = document.createElement('img'); im.src = src; if (cls) im.className = cls; return im; }
-  function flowerArt(f) { return art('04-flower-' + E.FLOWERS[f]); }
+  // Hidden mystery buds show as a green bud; frozen flowers as the snowflake flower (species unknown until they thaw).
+  function flowerArt(f, hidden, frozen) { return frozen ? art('04-snowflake-flower') : (hidden ? art('04-bud-green') : art('04-flower-' + E.FLOWERS[f])); }
   function spoolArt(c) {
     if (c.kind === 'colored') return art('03-spool-' + E.FLOWERS[c.target]);
     if (c.kind === 'order') return art('03-spool-gold-heart');
@@ -109,13 +111,15 @@
   // ---- screens ----
   function show(id) { ['title', 'game', 'levels'].forEach(function (s) { $(s).classList.toggle('hidden', s !== id); }); }
   function buildLevels() {
-    var g = $('grid'); g.innerHTML = '';
-    LEVELS.forEach(function (l) {
-      var b = document.createElement('button'); b.className = levelHasOrder(l) ? 'ord' : '';
-      var st = save.stars[l.id] || 0;
-      b.innerHTML = l.id + '<small>' + '\u2605'.repeat(st) + '</small>';
-      b.onclick = function () { start(l.id); };
-      g.appendChild(b);
+    [['grid', LEVELS], ['grid2', PREVIEWS.filter(function (l) { return l.id < 90; })], ['grid3', PREVIEWS.filter(function (l) { return l.id >= 90; })]].forEach(function (pair) {
+      var g = $(pair[0]); g.innerHTML = '';
+      pair[1].forEach(function (l) {
+        var b = document.createElement('button'); b.className = levelHasOrder(l) ? 'ord' : '';
+        var st = save.stars[l.id] || 0;
+        b.innerHTML = l.id + '<small>' + '\u2605'.repeat(st) + '</small>';
+        b.onclick = function () { start(l.id); };
+        g.appendChild(b);
+      });
     });
   }
   function firstOpen() { for (var i = 0; i < LEVELS.length; i++) if (!save.stars[LEVELS[i].id]) return LEVELS[i].id; return 1; }
@@ -126,7 +130,7 @@
     clearHint();
   }
   function start(id) {
-    var lv = LEVELS.filter(function (l) { return l.id === id; })[0] || LEVELS[0];
+    var lv = ALL.filter(function (l) { return l.id === id; })[0] || LEVELS[0];
     abortAll();
     game = new E.Game(lv); sel = null; winShown = false; placardItems = []; placardReserved = 0; combo = 0; lastDoneMove = -99;
     $('win').classList.add('hidden'); $('banner').classList.add('hidden');
@@ -187,7 +191,10 @@
       var fl = div('fl'); fl.style.setProperty('--k', k); fl.dataset.slot = i; fl.dataset.idx = k;
       if (sel && sel.slot === i && k >= sel.idx) fl.classList.add('sel');
       if (pendingHide[i + ':' + k]) fl.classList.add('hide');
-      fl.appendChild(img(flowerArt(f))); cord.appendChild(fl);
+      var z = c.frozen[k] > 0, hd = !!c.hidden[k];
+      fl.appendChild(img(flowerArt(f, hd, z)));
+      if (z) { fl.classList.add('frozen'); var cd = div('cd'); cd.textContent = c.frozen[k]; fl.appendChild(cd); }
+      cord.appendChild(fl);
     });
     col.appendChild(cord);
     if (o.swing) col.classList.add('swing');
@@ -247,7 +254,7 @@
 
   // ---- physics: a bunch hangs from its first flower, sways, and is joined by a rope in its source colour ----
   // No rope above the top flower; a short tail hangs below the last one.
-  function makeGhost(flowers, pos, ropeHex) {
+  function makeGhost(flowers, pos, ropeHex, hiddenFlags) {
     var g = { nodes: [], ropes: [], mode: 'hold', ptr: null, targets: null, done: null, t0: 0, raf: 0 };
     var N = g.nodes, i;
     flowers.forEach(function () {
@@ -255,7 +262,7 @@
     });
     flowers.forEach(function (f, i) {
       var el = div('gf'); el.style.zIndex = 100 - i; el.style.width = el.style.height = flSize + 'px';
-      el.appendChild(img(flowerArt(f))); layer.appendChild(el);
+      el.appendChild(img(flowerArt(f, hiddenFlags && hiddenFlags[i]))); layer.appendChild(el);
       N.push({ el: el, x: pos[i].x, y: pos[i].y, vx: 0, vy: 0, rot: 0 });
     });
     g.last = performance.now();
@@ -304,13 +311,23 @@
     layer.appendChild(im); setTimeout(function () { im.remove(); }, T(760));
   }
 
+  function reasonText(err, slot, idx) {
+    if (err === 'frozen') {
+      var c = game.state.slots[slot], m = 99;
+      if (c) c.frozen.forEach(function (z, j) { if (z > 0 && j >= idx) m = Math.min(m, z); });
+      if (m === 99) game.state.slots.forEach(function (c2) { if (c2) c2.frozen.forEach(function (z) { if (z > 0) m = Math.min(m, z); }); });
+      return m === 99 ? 'Frozen flowers can\u2019t be moved or covered.' : 'Frozen! It thaws in ' + m + (m === 1 ? ' move.' : ' moves.');
+    }
+    return REASONS[err];
+  }
+
   // ---- moves ----
   function tryMove(from, idx, to, ghost) {
     var move = { from: from, index: idx, to: to }, err = E.check(game.state, move);
     sel = null;
     var n = game.state.slots[from] ? game.state.slots[from].flowers.length - idx : 0;
     if (err) {
-      toast(REASONS[err]);
+      toast(reasonText(err, err === 'frozen' && E.grab(game.state, from, idx) ? from : to, err === 'frozen' && E.grab(game.state, from, idx) ? idx : (game.state.slots[to] ? game.state.slots[to].flowers.length - 1 : 0)));
       if (ghost) {                                   // invalid drop: spring back to where the bunch came from
         var home = centres(from, idx, n);
         if (home) ghost.settle(home, function () { document.querySelectorAll('.fl.dragging').forEach(function (e) { e.classList.remove('dragging'); }); var c = colEl(to); if (c) { c.classList.add('shake'); setTimeout(function () { c.classList.remove('shake'); }, 400); } });
@@ -321,29 +338,44 @@
       return false;
     }
     clearHint();
-    var flowers = game.state.slots[from].flowers.slice(idx);
+    var flowers = game.state.slots[from].flowers.slice(idx), flags = game.state.slots[from].hidden.slice(idx);
     var start = ghost ? ghost.nodes.map(function (m) { return { x: m.x, y: m.y }; }) : centres(from, idx, n);
     var oldLen = game.state.slots[to].flowers.length;
     var raw = E.cloneState(game.state); E.applyRaw(raw, move);      // the rope as it is the instant before it completes
     var snap = {}; raw.slots.forEach(function (c, i) { if (c && E.isReady(c)) snap[i] = c; });
     var done = game.drag(from, idx, to);
     done.forEach(function (d) { if (snap[d.slot]) override[d.slot] = { cord: snap[d.slot] }; });
+    var evs = game.state.events.filter(function (e) { return !override[e.slot]; });
     pendingHide = {}; for (var q = 0; q < n; q++) pendingHide[to + ':' + (oldLen + q)] = 1;
-    refreshCol(from); refreshCol(to); renderQueue(); updateHud();
+    evs.forEach(function (e) { pendingHide[e.slot + ':' + e.idx] = 1; });          // bloom / thaw effects reveal these
+    refreshCol(from); refreshCol(to);
+    game.state.slots.forEach(function (c, i) { if (c && c.frozen.length && i !== from && i !== to && !override[i]) refreshCol(i); });   // countdown badges tick everywhere
+    renderQueue(); updateHud();
     var dst = centres(to, oldLen, n);
     if (ghost) ghost.finish();
     function afterLand() {
-      land(to, oldLen, n);
+      land(to, oldLen, n); playEvents(evs);
       done.forEach(function (d) { if (override[d.slot]) startCompletion(d.slot, done.length > 1); else { placardItems.push(d.kind === 'order' ? { kind: 'order', pattern: [d.target] } : { kind: 'colored', species: d.target }); renderPlacard(); refreshCol(d.slot, { swing: true }); } });
     }
     if (start && dst) {
-      var g2 = makeGhost(flowers, start, null); g2.ropes.forEach(function (r) { r.style.display = 'none'; });
+      var g2 = makeGhost(flowers, start, null, flags); g2.ropes.forEach(function (r) { r.style.display = 'none'; });
       if (ghost) g2.nodes.forEach(function (m, i) { m.vx = ghost.nodes[i].vx; m.vy = ghost.nodes[i].vy; m.rot = ghost.nodes[i].rot; });
       busy++; var ep = epoch;
       g2.settle(dst, function () { if (ep !== epoch) return; busy--; afterLand(); checkWin(); });
-    } else { pendingHide = {}; afterLand(); }
+    } else { afterLand(); }
     afterChange();
     return true;
+  }
+  // Mystery bud blooms / frozen flower shatters (ice shards), at the flower's place.
+  function playEvents(evs) {
+    evs.forEach(function (e) {
+      delete pendingHide[e.slot + ':' + e.idx];
+      var el = document.querySelector('.fl[data-slot="' + e.slot + '"][data-idx="' + e.idx + '"]'); if (!el) return;
+      el.classList.remove('hide'); el.classList.add('bloom'); setTimeout(function () { el.classList.remove('bloom'); }, T(700));
+      var r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      if (e.type === 'thaw') { var sh = img(art('06-ice-shards'), 'shards'); sh.style.left = x + 'px'; sh.style.top = y + 'px'; layer.appendChild(sh); setTimeout(function () { sh.remove(); }, T(850)); }
+      else petals(x, y);
+    });
   }
   function land(slot, from, n) {                    // valid drop: bounce + a petal burst per flower
     for (var k = from; k < from + n; k++) {
@@ -452,7 +484,7 @@
     persist(); buildLevels();
     $('winStars').innerHTML = [1, 2, 3].map(function (n) { return '<span class="' + (n <= st ? '' : 'off') + '">\u2605</span>'; }).join('');
     $('winInfo').textContent = game.moves + ' moves \u00b7 par ' + game.level.par;
-    $('next').style.display = id < LEVELS.length ? '' : 'none';
+    $('next').style.display = ALL.some(function (l) { return l.id === id + 1; }) ? '' : 'none';
     $('win').classList.remove('hidden');
   }
 
@@ -494,11 +526,13 @@
   });
   window.addEventListener('pointermove', function (ev) {
     if (!drag) return;
-    if (!drag.moved && drag.fl && Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) > 8) {
+    if (!drag.moved && drag.fl && !drag.refused && Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) > 8) {
+      var why = E.grab(game.state, drag.slot, drag.idx);
+      if (why) { drag.refused = true; return toast(reasonText(why, drag.slot, drag.idx)); }
       var cord = game.state.slots[drag.slot], n = cord ? cord.flowers.length - drag.idx : 0, pos = n > 0 ? centres(drag.slot, drag.idx, n) : null;
       if (pos) {
         drag.moved = true; sel = null; clearHint();
-        drag.n = n; drag.ghost = makeGhost(cord.flowers.slice(drag.idx), pos, cordColor(cord));
+        drag.n = n; drag.ghost = makeGhost(cord.flowers.slice(drag.idx), pos, cordColor(cord), cord.hidden.slice(drag.idx));
         drag.ghost.ptr = { x: pos[0].x, y: pos[0].y };
         document.querySelectorAll('.fl[data-slot="' + drag.slot + '"]').forEach(function (e) { if (+e.dataset.idx >= drag.idx) e.classList.add('dragging'); });
       }
@@ -537,6 +571,7 @@
     var slot = +up.dataset.slot, prev = sel;
     if (d.fl) {
       if (sel && sel.slot !== slot) return void tryMove(sel.slot, sel.idx, slot);
+      var why2 = E.grab(game.state, slot, d.idx); if (why2) return toast(reasonText(why2, slot, d.idx));
       if (sel && sel.slot === slot && sel.idx === d.idx) sel = null; else sel = { slot: slot, idx: d.idx };
       refreshCol(slot);
     } else if (sel) {

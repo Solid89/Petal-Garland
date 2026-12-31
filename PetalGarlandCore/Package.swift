@@ -11,7 +11,7 @@ let package = Package(
     targets: [
         .target(
             name: "PetalGarlandCore",
-            resources: [.copy("Resources/spring-cottage.json")]
+            resources: [.copy("Resources/spring-cottage.json"), .copy("Resources/world-previews.json")]
         ),
         .executableTarget(name: "levelgen", dependencies: ["PetalGarlandCore"]),
         .testTarget(name: "PetalGarlandCoreTests", dependencies: ["PetalGarlandCore"]),

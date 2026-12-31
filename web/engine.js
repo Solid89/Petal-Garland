@@ -6,20 +6,24 @@
   var BONUS_CAPACITY = 4;
 
   function cloneCord(c) {
-    return c && { kind: c.kind, target: c.target, capacity: c.capacity, flowers: c.flowers.slice(), pattern: c.pattern };
+    return c && { kind: c.kind, target: c.target, capacity: c.capacity, flowers: c.flowers.slice(), pattern: c.pattern,
+                  hidden: (c.hidden || []).slice(), frozen: (c.frozen || []).slice() };
   }
   function cloneState(s) {
     return { slots: s.slots.map(cloneCord), queue: s.queue.map(cloneCord),
-             completed: s.completed, total: s.total, extraUsed: s.extraUsed };
+             completed: s.completed, total: s.total, extraUsed: s.extraUsed, events: [] };
   }
   function makeState(level) {
     var total = level.cords.concat(level.queue).filter(function (c) { return c.kind === 'colored' || c.kind === 'order'; }).length;
-    return { slots: level.cords.map(function (c) { return cloneCord({ kind: c.kind, target: c.target, capacity: c.capacity, flowers: c.flowers || [], pattern: c.pattern }); }),
-             queue: level.queue.map(function (c) { return cloneCord({ kind: c.kind, target: c.target, capacity: c.capacity, flowers: c.flowers || [], pattern: c.pattern }); }),
-             completed: 0, total: total, extraUsed: false };
+    function norm(c) { return cloneCord({ kind: c.kind, target: c.target, capacity: c.capacity, flowers: c.flowers || [], pattern: c.pattern, hidden: c.hidden, frozen: c.frozen }); }
+    var st = { slots: level.cords.map(norm), queue: level.queue.map(norm), completed: 0, total: total, extraUsed: false, events: [] };
+    reveal(st);
+    return st;
   }
   function space(c) { return c.capacity - c.flowers.length; }
+  function hasFrozen(c) { return c.frozen.some(function (z) { return z > 0; }); }
   function isReady(c) {
+    if (hasFrozen(c)) return false;
     if (c.kind === 'order') return c.flowers.length === c.pattern.length && c.flowers.every(function (f, i) { return f === c.pattern[i]; });
     if (c.kind !== 'colored' || c.flowers.length !== c.capacity) return false;
     return c.flowers.every(function (f) { return f === c.target; });
@@ -33,6 +37,9 @@
     var src = s.slots[m.from], dst = s.slots[m.to];
     if (!src || !dst) return 'noSuchCord';
     if (m.index < 0 || m.index >= src.flowers.length) return 'emptyHandle';
+    for (var j = m.index; j < src.frozen.length; j++) if (src.frozen[j] > 0) return 'frozen';
+    if (src.hidden[m.index]) return 'hiddenHandle';
+    if (dst.flowers.length && dst.frozen[dst.flowers.length - 1] > 0) return 'frozen';
     var bunch = src.flowers.slice(m.index);
     if (space(dst) < bunch.length) return 'notEnoughSpace';
     if (dst.kind === 'order') {
@@ -41,6 +48,12 @@
     }
     if (dst.kind === 'bonus' || dst.flowers.length === 0) return null;
     return dst.flowers[dst.flowers.length - 1] === bunch[0] ? null : 'mismatch';
+  }
+  // Why a flower can't be picked up (null = it can): frozen flowers and anything above them, or an unrevealed bud.
+  function grab(s, slot, idx) {
+    var c = s.slots[slot]; if (!c || idx < 0 || idx >= c.flowers.length) return 'emptyHandle';
+    for (var j = idx; j < c.frozen.length; j++) if (c.frozen[j] > 0) return 'frozen';
+    return c.hidden[idx] ? 'hiddenHandle' : null;
   }
   // Completes every ready spool; queued spools swing into the freed slot. Returns completed slot indices.
   function resolve(s) {
@@ -60,13 +73,40 @@
   }
   function applyRaw(s, m) {      // move without completing anything (used to snapshot a rope about to complete)
     var e = check(s, m); if (e) throw new Error(e);
-    var bunch = s.slots[m.from].flowers.splice(m.index);
-    Array.prototype.push.apply(s.slots[m.to].flowers, bunch);
+    var a = s.slots[m.from], b = s.slots[m.to], n = a.flowers.length - m.index, before = b.flowers.length;
+    var bunch = a.flowers.splice(m.index);
+    var bh = a.hidden.length ? a.hidden.splice(m.index) : [], bz = a.frozen.length ? a.frozen.splice(m.index) : [];
+    if (b.hidden.length || bh.some(Boolean)) { while (b.hidden.length < before) b.hidden.push(false); for (var i = 0; i < n; i++) b.hidden.push(!!bh[i]); }
+    if (b.frozen.length || bz.some(function (z) { return z > 0; })) { while (b.frozen.length < before) b.frozen.push(0); for (var k = 0; k < n; k++) b.frozen.push(bz[k] || 0); }
+    Array.prototype.push.apply(b.flowers, bunch);
   }
-  function apply(s, m) { applyRaw(s, m); return resolve(s); }
+  // Every successful move melts each frozen flower one step; at zero it thaws. Events feed the UI (ice shards).
+  function tickFrozen(s) {
+    s.slots.forEach(function (c, i) {
+      if (!c || !hasFrozen(c)) return;
+      for (var j = 0; j < c.frozen.length; j++) if (c.frozen[j] > 0) {
+        c.frozen[j]--;
+        if (c.frozen[j] === 0) { if (c.hidden.length > j) c.hidden[j] = false; s.events.push({ type: 'thaw', slot: i, idx: j }); }
+      }
+    });
+  }
+  // A mystery bud that becomes the free end blooms (and stays revealed).
+  function reveal(s) {
+    s.slots.forEach(function (c, i) {
+      if (!c || !c.hidden.length) return;
+      var last = c.hidden.length - 1;
+      if (c.hidden[last] && !(c.frozen[last] > 0)) { c.hidden[last] = false; s.events.push({ type: 'bloom', slot: i, idx: last }); }
+    });
+  }
+  function apply(s, m) {
+    s.events = [];
+    applyRaw(s, m); tickFrozen(s);
+    var done = resolve(s); reveal(s);
+    return done;
+  }
   function addSpool(s) {
     if (!canAddSpool(s)) throw new Error('extraSpoolUsed');
-    s.slots.push({ kind: 'bonus', capacity: BONUS_CAPACITY, flowers: [] }); s.extraUsed = true;
+    s.slots.push({ kind: 'bonus', capacity: BONUS_CAPACITY, flowers: [], hidden: [], frozen: [] }); s.extraUsed = true;
   }
   function legalMoves(s) {
     var out = [];
@@ -89,7 +129,8 @@
   function perform(s, a) { if (a.type === 'move') apply(s, a.move); else addSpool(s); }
   function enc(c) {
     var k = c.kind === 'colored' ? 1 : c.kind === 'plain' ? 2 : c.kind === 'bonus' ? 3 : 4;
-    return k + ',' + (c.target || 0) + ',' + c.capacity + ',' + c.flowers.join('.') + (c.pattern ? '|' + c.pattern.join('.') : '');
+    return k + ',' + (c.target || 0) + ',' + c.capacity + ',' + c.flowers.join('.') + (c.pattern ? '|' + c.pattern.join('.') : '') +
+      (c.hidden.length ? 'h' + c.hidden.map(function (h) { return h ? 1 : 0; }).join('') : '') + (c.frozen.length ? 'z' + c.frozen.join('.') : '');
   }
   function key(s) {
     var live = s.slots.filter(Boolean).map(enc).sort();
@@ -178,8 +219,8 @@
   Game.prototype.isWon = function () { return isWon(this.state); };
   Game.prototype.stars = function () { return this.isWon() ? stars(this.level, this.moves) : 0; };
 
-  var api = { FLOWERS: FLOWERS, BONUS_CAPACITY: BONUS_CAPACITY, makeState: makeState, cloneState: cloneState, check: check,
-              apply: apply, applyRaw: applyRaw, isReady: isReady, legalMoves: legalMoves, actions: actions, perform: perform, addSpool: addSpool, canAddSpool: canAddSpool,
+  var api = { FLOWERS: FLOWERS, BONUS_CAPACITY: BONUS_CAPACITY, makeState: makeState, cloneState: cloneState, check: check, grab: grab,
+              apply: apply, applyRaw: applyRaw, reveal: reveal, isReady: isReady, legalMoves: legalMoves, actions: actions, perform: perform, addSpool: addSpool, canAddSpool: canAddSpool,
               isWon: isWon, solve: solve, isStranded: isStranded, hint: hint, stars: stars, Game: Game, key: key };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PGEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);
