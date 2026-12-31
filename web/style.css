@@ -193,3 +193,11 @@ footer { width:100%; display:flex; justify-content:center; gap:14px; padding:6px
 .bd.off img { filter:grayscale(.85); opacity:.6; }
 .bd b { display:block; font-size:12px; } .bd i { font-style:normal; opacity:.75; }
 .bdnote { font-size:11px; background:var(--cream); border-radius:12px; padding:6px 10px; margin:4px 10px 6px; flex:none; }
+
+#shopInv { display:flex; gap:6px; justify-content:center; flex-wrap:wrap; font-size:12px; font-weight:700; margin:4px 8px; }
+#shopInv span { background:var(--cream); border-radius:12px; padding:2px 8px; display:flex; align-items:center; gap:4px; }
+#shopInv img { height:22px; }
+#shopList { flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding:6px 10px; min-height:0; }
+.buy { display:flex; align-items:center; gap:10px; text-align:left; background:var(--cream); border:2px solid var(--edge); border-radius:18px; padding:8px 10px; font:inherit; color:inherit; cursor:pointer; }
+.buy img { width:64px; flex:none; } .buy span { flex:1; } .buy b { display:block; font-size:15px; } .buy small { display:block; font-size:11px; opacity:.8; line-height:1.2; }
+.buy em { font-style:normal; font-weight:800; background:#f08a8a; color:#fff; border-radius:12px; padding:4px 10px; }

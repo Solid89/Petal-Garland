@@ -19,13 +19,13 @@
     var s; try { s = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) {}
     s = s || { stars: {}, inv: { undos: 10, hints: 3, spools: 1 }, refill: null, cleared: 0 };
     if (s.refill !== today()) {            // daily refill up to 10 undos / 3 hints / 1 spool, keeping any surplus
-      s.inv.undos = Math.max(s.inv.undos, 10); s.inv.hints = Math.max(s.inv.hints, 3); s.inv.spools = Math.max(s.inv.spools, 1);
+      s.inv.undos = Math.max(s.inv.undos, 10); s.inv.hints = Math.max(s.inv.hints, 3); if (!(s.purchases && (s.purchases.permanent || s.purchases.supporter))) s.inv.spools = Math.max(s.inv.spools, 1);
       s.refill = today();
     }
     return s;
   }
   function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
-  var save = loadSave(); save.sets = save.sets || { par: {}, nu: {}, ns: {}, species: {} }; save.blooms = save.blooms || 0; persist();
+  var save = loadSave(); save.purchases = save.purchases || { starter: false, permanent: false, supporter: false, packs: 0 }; save.sets = save.sets || { par: {}, nu: {}, ns: {}, species: {} }; save.blooms = save.blooms || 0; persist();
 
   // ---- state ----
   var game = null, sel = null, drag = null, hintTimer = null, strandTimer = null, toastT;
@@ -115,7 +115,7 @@
   }
 
   // ---- screens ----
-  function show(id) { ['title', 'game', 'levels', 'map', 'badges'].forEach(function (s) { $(s).classList.toggle('hidden', s !== id); }); }
+  function show(id) { ['title', 'game', 'levels', 'map', 'badges', 'shop'].forEach(function (s) { $(s).classList.toggle('hidden', s !== id); }); }
   function buildLevels() {
     [['grid', LEVELS], ['grid2', PREVIEWS.filter(function (l) { return l.id < 90; })], ['grid3', PREVIEWS.filter(function (l) { return l.id >= 90; })]].forEach(function (pair) {
       var g = $(pair[0]); g.innerHTML = '';
@@ -233,10 +233,10 @@
     var s = game.state;
     $('lvTitle').textContent = 'Level ' + game.level.id;
     $('lvSub').textContent = 'Moves ' + game.moves + ' \u00b7 Par ' + game.level.par;
-    $('cUndo').textContent = save.inv.undos; $('cHint').textContent = save.inv.hints; $('cSpool').textContent = save.inv.spools;
+    $('cUndo').textContent = save.inv.undos; $('cHint').textContent = save.inv.hints; $('cSpool').textContent = hasPerm() ? '\u221e' : save.inv.spools;
     $('undo').classList.toggle('off', !game.history.length || save.inv.undos <= 0);
     $('hint').classList.toggle('off', save.inv.hints <= 0);
-    $('spool').classList.toggle('off', !E.canAddSpool(s) || save.inv.spools <= 0);
+    $('spool').classList.toggle('off', !E.canAddSpool(s) || (!hasPerm() && save.inv.spools <= 0));
   }
   function toast(msg) {
     if (!msg) return; var t = $('toast'); t.textContent = msg; t.classList.add('on');
@@ -493,6 +493,8 @@
       }
     }, 30);
   }
+  function hasPerm() { var p = save.purchases; return !!(p.permanent || p.supporter); }
+  function grantSpool(n) { if (hasPerm()) save.inv.hints += n; else save.inv.spools += n; }
   var undoneThisLevel = false;
   function win() {
     var st = game.stars(), id = game.level.id, first = !save.stars[id];
@@ -500,7 +502,7 @@
     if (!undoneThisLevel) save.sets.nu[id] = 1;
     if (!game.state.extraUsed) save.sets.ns[id] = 1;
     save.stars[id] = Math.max(save.stars[id] || 0, st);
-    if (first) { save.cleared = (save.cleared || 0) + 1; if (save.cleared % 10 === 0) save.inv.spools++; }
+    if (first) { save.cleared = (save.cleared || 0) + 1; if (save.cleared % 10 === 0) grantSpool(1); }
     persist(); buildLevels();
     $('winStars').innerHTML = [1, 2, 3].map(function (n) { return '<span class="' + (n <= st ? '' : 'off') + '">\u2605</span>'; }).join('');
     $('winInfo').textContent = game.moves + ' moves \u00b7 par ' + game.level.par;
@@ -531,9 +533,9 @@
   };
   $('spool').onclick = function () {
     if (!E.canAddSpool(game.state)) return toast('One extra spool per level.');
-    if (save.inv.spools <= 0) return toast('No spools left. A new one arrives tomorrow.');
+    if (!hasPerm() && save.inv.spools <= 0) return toast('No spools left. A new one arrives tomorrow.');
     whenIdle(function () {
-      save.inv.spools--; persist(); game.addSpool(); clearHint(); render({ introSlots: [game.state.slots.length - 1] }); afterChange();
+      if (!hasPerm()) save.inv.spools--; persist(); game.addSpool(); clearHint(); render({ introSlots: [game.state.slots.length - 1] }); afterChange();
     });
   };
   $('reset').onclick = function () { start(game.level.id); };
@@ -673,6 +675,54 @@
     });
     $('bdSub').textContent = got + ' of 24 earned'; show('badges');
   }
+
+  // ---- shop (logic mirrors Economy.swift; the preview "buys" instantly with no payment) ----
+  var PRODUCTS = {
+    spools15: { name: '15 Spools', price: '$1.99', art: 'spools15', note: '15 extra spools. Never expire.' },
+    starter: { name: 'Starter', price: '$2.99', art: 'starter', note: '15 spools, 10 hints, 25 undos and the ribbon cord.' },
+    permanent: { name: 'Permanent Spool', price: '$5.99', art: 'permanent', note: 'An extra spool on every level, forever. Spools are no longer needed or given.' },
+    supporter: { name: 'Supporter', price: '$7.99', art: 'supporter', note: 'Starter + Permanent Spool, 35 hints, 75 undos in total, and the Supporter set.' },
+    upgrade: { name: 'Upgrade to Supporter', price: '$4.99', art: 'supporter', note: 'For Starter owners: Permanent Spool, plus 25 more hints and 50 more undos.' }
+  };
+  function shopButtons() {
+    var p = save.purchases, out = [], perm = hasPerm();
+    if (!perm) out.push('spools15');
+    if (!p.starter && !p.supporter) out.push('starter');
+    if (!perm) out.push('permanent');
+    if (!p.supporter) out.push(p.starter ? 'upgrade' : 'supporter');
+    return out;
+  }
+  function grantSupporter(hadStarter) {
+    var p = save.purchases; p.supporter = p.starter = p.permanent = true; save.inv.spools = 0;
+    save.inv.hints += hadStarter ? 25 : 35; save.inv.undos += hadStarter ? 50 : 75;
+  }
+  function buy(id) {
+    var p = save.purchases;
+    if (id === 'spools15') { p.packs++; grantSpool(15); }
+    else if (id === 'starter') { if (p.starter) return; p.starter = true; grantSpool(15); save.inv.hints += 10; save.inv.undos += 25; }
+    else if (id === 'permanent') {
+      if (p.permanent) return;
+      if (save.inv.spools > 0 && !confirm('Buying Permanent Spool removes your ' + save.inv.spools + ' leftover spool' + (save.inv.spools === 1 ? '' : 's') + '. Continue?')) return;
+      p.permanent = true; save.inv.spools = 0;
+    }
+    else if (id === 'supporter') { if (p.supporter) return; grantSupporter(p.starter); }
+    else if (id === 'upgrade') { if (p.supporter || !p.starter) return; grantSupporter(true); }
+    persist(); openShop(); toast(PRODUCTS[id].name + ' added (preview: no real payment).');
+  }
+  function openShop() {
+    var g = $('shopList'); g.innerHTML = '';
+    var p = save.purchases;
+    $('shopInv').innerHTML = '<span><img src="' + art('pv-shop-undos') + '">' + save.inv.undos + ' undos</span><span><img src="' + art('pv-shop-hints') + '">' + save.inv.hints + ' hints</span><span><img src="' + art('pv-shop-spools15') + '">' + (hasPerm() ? 'extra spool every level' : save.inv.spools + ' spools') + '</span>';
+    shopButtons().forEach(function (id) {
+      var pr = PRODUCTS[id], b = document.createElement('button'); b.className = 'buy';
+      b.innerHTML = '<img src="' + art('pv-shop-' + pr.art) + '"><span><b>' + pr.name + '</b><small>' + pr.note + '</small></span><em>' + pr.price + '</em>';
+      b.onclick = function () { buy(id); }; g.appendChild(b);
+    });
+    var own = [p.starter && 'Starter', hasPerm() && 'Permanent Spool', p.supporter && 'Supporter'].filter(Boolean);
+    $('shopOwn').textContent = own.length ? 'You own: ' + own.join(', ') + '.' : 'Nothing bought yet.';
+    show('shop');
+  }
+  $('shopHome').onclick = showHome; $('navShop').onclick = openShop; $('mShop').onclick = openShop;
   $('bdHome').onclick = showHome; $('navAlbum').onclick = openBadges; $('mAlbum').onclick = openBadges;
   $('next').onclick = function () { start(game.level.id + 1); };
   $('replay').onclick = function () { start(game.level.id); };
