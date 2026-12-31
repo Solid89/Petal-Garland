@@ -308,7 +308,7 @@
     }
     // Valid drop: the bunch arrives with speed and decelerates to a gentle stop (like an airplane landing).
     g.land = function (targets, done) {
-      g.mode = 'land'; g.targets = targets; g.done = done; g.t0 = performance.now();
+      g.mode = 'land'; g.targets = targets; g.done = done; g.t0 = performance.now(); setTimeout(function () { sfx('drop'); }, Math.max(60, (300 + 0.5 * 200) * Math.max(0.05, SPD)));
       var far = 0; N.forEach(function (m, j) { m.sx = m.x; m.sy = m.y; m.sr = m.rot; far = Math.max(far, Math.hypot(targets[j].x - m.x, targets[j].y - m.y)); });
       g.dur = (300 + Math.min(260, far * 0.8)) * Math.max(0.05, SPD);
       g.stag = 34 * Math.max(0.05, SPD);
@@ -327,6 +327,7 @@
   }
 
   function reasonText(err, slot, idx) {
+    sfx('no');
     if (err === 'frozen') {
       var c = game.state.slots[slot], m = 99;
       if (c) c.frozen.forEach(function (z, j) { if (z > 0 && j >= idx) m = Math.min(m, z); });
@@ -384,7 +385,7 @@
   // Mystery bud blooms / frozen flower shatters (ice shards), at the flower's place.
   function playEvents(evs) {
     evs.forEach(function (e) {
-      delete pendingHide[e.slot + ':' + e.idx]; if (e.type === 'bloom') { save.blooms++; persist(); }
+      delete pendingHide[e.slot + ':' + e.idx]; if (e.type === 'bloom') { save.blooms++; persist(); sfx('bloom'); } else sfx('ice');
       var el = document.querySelector('.fl[data-slot="' + e.slot + '"][data-idx="' + e.idx + '"]'); if (!el) return;
       el.classList.remove('hide'); el.classList.add('bloom'); setTimeout(function () { el.classList.remove('bloom'); }, T(700));
       var r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
@@ -512,7 +513,7 @@
     var secs = Math.round((Date.now() - levelStart) / 1000);
     $('winBq').innerHTML = placardItems.filter(Boolean).slice(0, 7).map(function (it) { return '<img src="' + art('pv-bq-' + bqKey(it)) + '">'; }).join('');
     $('winTiles').innerHTML = [['Steps', game.moves + ' / ' + game.level.par], ['Time', Math.floor(secs / 60) + ':' + ('0' + (secs % 60)).slice(-2)], ['Combo', 'x' + Math.max(1, maxCombo)]].map(function (t) { return '<div><small>' + t[0] + '</small><b>' + t[1] + '</b></div>'; }).join('');
-    checkBadges();
+    checkBadges(); sfx('win');
     $('next').style.display = !daily && ALL.some(function (l) { return l.id === id + 1; }) ? '' : 'none';
     $('win').classList.remove('hidden');
   }
@@ -559,7 +560,7 @@
       var why = E.grab(game.state, drag.slot, drag.idx);
       if (why) { drag.refused = true; return toast(reasonText(why, drag.slot, drag.idx)); }
       var cord = game.state.slots[drag.slot], n = cord ? cord.flowers.length - drag.idx : 0, pos = n > 0 ? centres(drag.slot, drag.idx, n) : null;
-      if (pos) {
+      if (pos) { sfx('pick');
         drag.moved = true; sel = null; clearHint();
         drag.n = n; drag.ghost = makeGhost(cord.flowers.slice(drag.idx), pos, potKey(cord), cord.hidden.slice(drag.idx));
         drag.ghost.ptr = { x: pos[0].x, y: pos[0].y };
@@ -636,7 +637,7 @@
       nd.style.left = (50 + side * 24) + '%'; nd.style.top = y + 'px';
       nd.appendChild(img(art('pv-m-cement-base'), 'cb')); nd.appendChild(img(art('pv-pot-' + E.FLOWERS[(i % 12) + 1]), 'pt'));
       var nb = document.createElement('b'); nb.textContent = l.id; nd.appendChild(nb);
-      var st = save.stars[l.id] || 0; if (st) { var si = document.createElement('i'); si.textContent = '\u2605'.repeat(st); nd.appendChild(si); }
+      var st = save.stars[l.id] || 0; if (st) { var si = div('mst'); for (var q = 0; q < 3; q++) si.appendChild(img(art(q < st ? 'pv-star-gold' : 'pv-star-empty'))); nd.appendChild(si); }
       if (l.id === cur) nd.appendChild(img(art('pv-m-flower-marker'), 'mk'));
       nd.onclick = function () { start(l.id); };
       inner.appendChild(nd);
@@ -658,11 +659,34 @@
   $('back').onclick = showHome; $('mapHome').onclick = showHome;
   // ---- settings, sound toggle (placeholder: a soft chime only), tutorial ----
   var actx = null;
-  function chime() { if (save.sound === false) return; try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); var o = actx.createOscillator(), gn = actx.createGain(); o.frequency.value = 660; o.type = 'sine'; gn.gain.value = 0.05; o.connect(gn); gn.connect(actx.destination); o.start(); gn.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + 0.25); o.stop(actx.currentTime + 0.26); } catch (e) {} }
+  // Placeholder sound effects, synthesized with WebAudio (no audio files). Real SFX/music replace these in the native app.
+  function tone(f, dur, type, vol, to, delay) {
+    var t0 = actx.currentTime + (delay || 0), o = actx.createOscillator(), gn = actx.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f, t0); if (to) o.frequency.exponentialRampToValueAtTime(to, t0 + dur);
+    gn.gain.setValueAtTime(0.0001, t0); gn.gain.exponentialRampToValueAtTime(vol || 0.06, t0 + 0.012); gn.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(gn); gn.connect(actx.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+  }
+  var lastSfx = {};
+  function sfx(name) {
+    if (save.sound === false) return; var now = performance.now(); if (lastSfx[name] && now - lastSfx[name] < 60) return; lastSfx[name] = now;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume();
+      if (name === 'pick') { tone(520, 0.09, 'sine', 0.05, 780); }
+      else if (name === 'drop') { tone(220, 0.14, 'sine', 0.08, 120); tone(440, 0.07, 'triangle', 0.03, 300); }
+      else if (name === 'no') { tone(180, 0.16, 'square', 0.03, 130); }
+      else if (name === 'tap') { tone(700, 0.04, 'triangle', 0.04, 600); }
+      else if (name === 'bloom') { tone(660, 0.12, 'sine', 0.05, 990); tone(990, 0.16, 'sine', 0.04, 1320, 0.07); }
+      else if (name === 'ice') { tone(1400, 0.12, 'triangle', 0.04, 500); tone(900, 0.1, 'triangle', 0.03, 400, 0.05); }
+      else if (name === 'done') { [523, 659, 784].forEach(function (f, k) { tone(f, 0.22, 'sine', 0.06, 0, k * 0.08); }); }
+      else if (name === 'win') { [523, 659, 784, 1047].forEach(function (f, k) { tone(f, 0.32, 'sine', 0.06, 0, k * 0.11); tone(f * 2, 0.2, 'triangle', 0.02, 0, k * 0.11); }); }
+    } catch (e) {}
+  }
+  function chime() { sfx('done'); }
   function openSettings() {
     $('setSound').textContent = save.sound === false ? 'Off' : 'On'; $('setMusic').textContent = save.music ? 'On (no track yet)' : 'Off';
     $('settings').classList.remove('hidden');
   }
+  document.addEventListener('click', function (ev) { if (ev.target.closest && ev.target.closest('.chip,.nb,.big,.link,.tool,.buy')) sfx('tap'); });
   $('setSound').onclick = function () { save.sound = save.sound === false; persist(); openSettings(); chime(); };
   $('setMusic').onclick = function () { save.music = !save.music; persist(); openSettings(); };
   $('setTheme').onclick = cycleTheme; $('setClose').onclick = function () { $('settings').classList.add('hidden'); };

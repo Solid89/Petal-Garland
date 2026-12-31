@@ -211,3 +211,4 @@ footer { width:100%; display:flex; justify-content:center; gap:14px; padding:6px
 .srow { display:flex; justify-content:space-between; align-items:center; margin:8px 0; font-size:15px; }
 .tuimg { height:80px; margin-bottom:4px; } #tutorial p { font-size:14px; margin:6px 0; }
 #dailyBody { padding:14px; display:flex; flex-direction:column; align-items:center; gap:10px; }
+.node .mst { position:absolute; left:50%; top:-8px; transform:translateX(-50%); display:flex; gap:0; z-index:3; } .node .mst img { width:20px; } .node .mst img:nth-child(2) { margin-top:-6px; }
