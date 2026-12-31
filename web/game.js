@@ -116,7 +116,15 @@
   }
 
   // ---- screens ----
-  function show(id) { ['title', 'game', 'levels', 'map', 'badges', 'shop', 'gift', 'daily', 'garden'].forEach(function (s) { $(s).classList.toggle('hidden', s !== id); }); }
+  // Painted world backdrop behind the map and the board (the world art is small, so it is blurred and tinted).
+  function worldOf(id) { return id < 31 ? 1 : id < 61 ? 2 : id < 91 ? 3 : id < 121 ? 4 : id < 151 ? 5 : id < 181 ? 6 : id < 211 ? 7 : 8; }
+  var BG = { 1: 'art/bg-w1.jpg', 2: 'art/bg-w2.jpg', 3: 'art/bg-w3.jpg', 4: 'art/bg-w4.jpg', 5: 'art/bg-w5.jpg', 6: 'art/bg-w6.jpg', 7: 'art/bg-w7.jpg', 8: 'art/bg-w8.jpg' };
+  function setBackdrop(screen) {
+    var el = $('bgw'), on = save.backdrop !== false && (screen === 'map' || screen === 'game');
+    if (on) { var id = screen === 'map' ? 1 : (game ? game.level.id : 1); if (id >= 9000) id = 1; el.style.backgroundImage = 'url(' + BG[worldOf(id)] + ')'; }
+    el.classList.toggle('on', on);
+  }
+  function show(id) { setBackdrop(id); ['title', 'game', 'levels', 'map', 'badges', 'shop', 'gift', 'daily', 'garden'].forEach(function (s) { $(s).classList.toggle('hidden', s !== id); }); }
   function buildLevels() {
     [['grid', LEVELS], ['grid2', PREVIEWS.filter(function (l) { return l.id < 50; })], ['grid4', PREVIEWS.filter(function (l) { return l.id >= 60 && l.id < 90; })], ['grid5', PREVIEWS.filter(function (l) { return l.id >= 120 && l.id < 150; })], ['grid6', PREVIEWS.filter(function (l) { return l.id >= 150; })], ['grid3', PREVIEWS.filter(function (l) { return l.id >= 90 && l.id < 120; })]].forEach(function (pair) {
       var g = $(pair[0]); g.innerHTML = '';
@@ -706,10 +714,12 @@
   }
   function chime() { sfx('done'); }
   function openSettings() {
+    $('setBackdrop').textContent = save.backdrop === false ? 'Off' : 'On';
     $('setSound').textContent = save.sound === false ? 'Off' : 'On'; $('setMusic').textContent = save.music ? 'On (no track yet)' : 'Off';
     $('settings').classList.remove('hidden');
   }
   document.addEventListener('click', function (ev) { if (ev.target.closest && ev.target.closest('.chip,.nb,.big,.link,.tool,.buy')) sfx('tap'); });
+  $('setBackdrop').onclick = function () { save.backdrop = save.backdrop === false; persist(); openSettings(); setBackdrop(document.querySelector('.screen:not(.hidden)') ? document.querySelector('.screen:not(.hidden)').id : ''); };
   $('setSound').onclick = function () { save.sound = save.sound === false; persist(); openSettings(); chime(); };
   $('setMusic').onclick = function () { save.music = !save.music; persist(); openSettings(); };
   $('setTheme').onclick = cycleTheme; $('setClose').onclick = function () { $('settings').classList.add('hidden'); };

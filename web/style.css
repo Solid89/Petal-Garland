@@ -224,3 +224,5 @@ footer { width:100%; display:flex; justify-content:center; gap:14px; padding:6px
 .plot.empty { align-items:center; background:#c99a62; opacity:.85; }
 .plot img { width:76px; transform-origin:50% 100%; transition:transform .5s; margin-bottom:2px; }
 .plot .stage { position:absolute; right:4px; top:3px; font-size:10px; background:#fff; color:#5c3a1a; border-radius:8px; padding:0 5px; }
+#bgw { position:fixed; inset:-20px; background:center/cover no-repeat; filter:blur(4px) saturate(1.1); opacity:0; transition:opacity .5s; pointer-events:none; z-index:0; }
+#bgw.on { opacity:.9; }
