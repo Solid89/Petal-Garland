@@ -48,22 +48,31 @@ public enum Generator {
             }
             targets.shuffle(using: &rng)
             let cap = spec.capacity
-            let boardTargets = Array(targets[0..<spec.onBoard])
-            let queueTargets = Array(targets[spec.onBoard...])
-            // Queued spools arrive full of mixed flowers; the board holds the rest.
-            var pool: [Flower] = targets.flatMap { Array(repeating: $0, count: cap) }
+            // Customer order: one board rope takes a pattern (e.g. rose, daisy, rose), others unordered.
+            var orderPattern: [Flower]? = nil
+            if spec.ordered {
+                let pool2 = Array(spec.species.shuffled(using: &rng).prefix(max(2, min(3, spec.species.count))))
+                var pat = (0..<cap).map { _ in pool2.randomElement(using: &rng)! }
+                if Set(pat).count < 2 { pat[cap - 1] = pool2.first { $0 != pat[0] }! }
+                orderPattern = pat
+            }
+            let plainTargets = Array(targets.dropFirst(orderPattern == nil ? 0 : 1))   // one target slot becomes the order rope
+            let boardTargets = Array(plainTargets[0..<(spec.onBoard - (orderPattern == nil ? 0 : 1))])
+            let queueTargets = Array(plainTargets[(spec.onBoard - (orderPattern == nil ? 0 : 1))...])
+            var pool: [Flower] = plainTargets.flatMap { Array(repeating: $0, count: cap) } + (orderPattern ?? [])
             pool.shuffle(using: &rng)
             var queue: [Cord] = []
             for t in queueTargets {
                 let fl = Array(pool.prefix(cap)); pool.removeFirst(cap)
                 queue.append(Cord(kind: .colored, target: t, capacity: cap, flowers: fl))
             }
-            // Deal the remaining flowers onto the coloured board spools + some plain ones, random heights.
             var board: [Cord] = boardTargets.map { Cord(kind: .colored, target: $0, capacity: cap) }
+            if let pat = orderPattern { board.append(Cord.order(pat)) }
             let plainCount = spec.emptySpools
             let plainFill = max(0, plainCount - 1)   // leave at least one plain spool completely empty
             for _ in 0..<plainFill { board.append(Cord(kind: .plain, capacity: cap)) }
-            var targetsIdx = Array(board.indices)
+            var targetsIdx = board.indices.filter { board[$0].kind != .order }
+            // Deal the remaining flowers onto coloured + plain spools (the order rope starts empty).
             for f in pool {
                 targetsIdx = targetsIdx.filter { board[$0].space > 0 }
                 guard let i = targetsIdx.randomElement(using: &rng) else { break }
@@ -77,9 +86,7 @@ public enum Generator {
             board.shuffle(using: &rng)
             // Skip boards that start already complete or with a ready spool.
             if board.contains(where: { $0.isReady }) { continue }
-            var order: [Flower] = []
-            if spec.ordered { order = targets.shuffled(using: &rng) }
-            var level = LevelData(id: spec.id, name: spec.name, capacity: cap, cords: board, queue: queue, order: order)
+            var level = LevelData(id: spec.id, name: spec.name, capacity: cap, cords: board, queue: queue)
             if level.makeState().resolveProbe() { continue }
             switch Solver.solve(level.makeState(), allowExtra: false, maxNodes: 40_000) {
             case .solved(let p):

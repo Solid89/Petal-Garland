@@ -3,10 +3,10 @@ import XCTest
 
 final class CoreTests: XCTestCase {
     // Helper: build a state from rows (top -> free end).
-    func state(_ cords: [Cord], queue: [Cord] = [], pattern: [Flower] = []) -> BoardState {
-        let colored = (cords + queue).filter { $0.kind == .colored }.count
-        return BoardState(slots: cords.map { Optional($0) }, queue: queue, pattern: pattern,
-                          progress: 0, completed: 0, totalColored: colored, extraUsed: false)
+    func state(_ cords: [Cord], queue: [Cord] = []) -> BoardState {
+        let goals = (cords + queue).filter { $0.kind == .colored || $0.kind == .order }.count
+        return BoardState(slots: cords.map { Optional($0) }, queue: queue,
+                          completed: 0, totalColored: goals, extraUsed: false)
     }
     func plain(_ cap: Int, _ f: [Flower] = []) -> Cord { Cord(kind: .plain, capacity: cap, flowers: f) }
     func colored(_ t: Flower, _ cap: Int, _ f: [Flower] = []) -> Cord { Cord(kind: .colored, target: t, capacity: cap, flowers: f) }
@@ -85,14 +85,31 @@ final class CoreTests: XCTestCase {
         XCTAssertFalse(s.canAddSpool)
     }
 
-    func testOrderedLevelCompletesInPatternOrder() throws {
-        // Order: daisy then rose. A full rose spool waits until the daisy is placed.
-        var s = state([colored(.rose, 2, [.rose, .rose]), colored(.daisy, 2, [.daisy]), plain(2, [.daisy])],
-                      pattern: [.daisy, .rose])
-        XCTAssertEqual(s.resolve(), [])                     // rose is ready but daisy is first
+    func testOrderRopeAcceptsOnlyPatternAndOthersCompleteInAnyOrder() throws {
+        // Order: rose, daisy, rose. Loose flowers sit on a plain cord.
+        let pat: [Flower] = [.rose, .daisy, .rose]
+        var s = state([Cord.order(pat), plain(6, [.rose, .daisy, .rose])])
+        XCTAssertEqual(s.check(Move(from: 1, index: 1, to: 0)), .mismatch)   // daisy first is wrong
+        XCTAssertNil(s.check(Move(from: 1, index: 0, to: 0)))                // whole pattern fits as one bunch
+        try s.apply(Move(from: 1, index: 0, to: 0))
+        XCTAssertTrue(s.isWon)
+    }
+
+    func testOrderRopeBuiltInPiecesAndWrongFlowerRejected() throws {
+        let pat: [Flower] = [.rose, .daisy, .rose]
+        var s = state([Cord.order(pat), plain(6, [.rose, .tulip, .daisy, .rose])])
+        try s.apply(Move(from: 1, index: 3, to: 0))                          // rose -> ok
+        XCTAssertEqual(s.slots[0]!.flowers, [.rose])
+        XCTAssertEqual(s.check(Move(from: 1, index: 1, to: 0)), .mismatch)   // tulip is not next
+        try s.apply(Move(from: 1, index: 2, to: 0))                          // daisy
+        XCTAssertEqual(s.check(Move(from: 1, index: 1, to: 0)), .mismatch)   // tulip is not the next flower (rose)
         XCTAssertEqual(s.completed, 0)
-        let done = try s.apply(Move(from: 2, index: 0, to: 1))   // daisy fills -> daisy, then rose cascades
-        XCTAssertEqual(done, [.daisy, .rose])
+    }
+
+    func testOtherRopesCompleteInAnyOrder() throws {
+        var s = state([colored(.rose, 2, [.rose]), colored(.daisy, 2, [.daisy]), plain(2, [.daisy]), plain(2, [.rose])])
+        try s.apply(Move(from: 2, index: 0, to: 1))     // daisy first
+        try s.apply(Move(from: 3, index: 0, to: 0))     // then rose
         XCTAssertTrue(s.isWon)
     }
 

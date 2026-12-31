@@ -7,25 +7,26 @@ public struct LevelData: Codable, Hashable, Sendable {
     public var capacity: Int
     public var cords: [Cord]
     public var queue: [Cord]
-    /// Customer order species, left to right. Empty = plain sorting level.
-    public var order: [Flower]
     /// Fewest moves with no extra spool (solver-verified). Used for stars.
     public var par: Int
     /// True if the solver also verified it is solvable without the extra spool.
     public var solvableWithoutExtra: Bool
 
     public init(id: Int, name: String, capacity: Int, cords: [Cord], queue: [Cord] = [],
-                order: [Flower] = [], par: Int = 0, solvableWithoutExtra: Bool = true) {
+                par: Int = 0, solvableWithoutExtra: Bool = true) {
         self.id = id; self.name = name; self.capacity = capacity
-        self.cords = cords; self.queue = queue; self.order = order
+        self.cords = cords; self.queue = queue
         self.par = par; self.solvableWithoutExtra = solvableWithoutExtra
     }
 
     public func makeState() -> BoardState {
-        let colored = (cords + queue).filter { $0.kind == .colored }.count
-        return BoardState(slots: cords.map { Optional($0) }, queue: queue, pattern: order,
-                          progress: 0, completed: 0, totalColored: colored, extraUsed: false)
+        let goals = (cords + queue).filter { $0.kind == .colored || $0.kind == .order }.count
+        return BoardState(slots: cords.map { Optional($0) }, queue: queue,
+                          completed: 0, totalColored: goals, extraUsed: false)
     }
+
+    /// The customer order pattern on this level, if any.
+    public var order: [Flower] { (cords + queue).first { $0.kind == .order }?.pattern ?? [] }
 
     /// 3 stars at par or better, 2 within 1.5x, else 1. A won level is never 0 stars.
     public func stars(moves: Int) -> Int {
