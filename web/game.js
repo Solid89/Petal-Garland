@@ -649,6 +649,7 @@
   $('replay').onclick = function () { start(game.level.id); };
   $('winLevels').onclick = function () { $('win').classList.add('hidden'); openMap(); };
   buildLevels(); showHome();
+  setTimeout(function () { var sp = $('splash'); if (sp) { sp.classList.add('out'); setTimeout(function () { sp.remove(); }, 600); } }, 1300);
   var m = /#L(\d+)$/.exec(location.hash); if (m) start(+m[1]);
   window.__pg = { get game() { return game; }, E: E, tryMove: tryMove, save: save, busy: function () { return busy; }, get placard() { return placardItems; } };
 })();

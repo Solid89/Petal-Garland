@@ -181,3 +181,8 @@ footer { width:100%; display:flex; justify-content:center; gap:14px; padding:6px
 .mbed.lock img { filter:saturate(.8); }
 .msign { position:absolute; left:50%; width:130px; margin-left:-65px; }
 .mapnav { margin:4px 0 0; }
+
+.wbanner { display:block; width:92%; margin:4px auto 0; border-radius:20px; }
+#splash { position:fixed; inset:0; z-index:99; background:#ffe6ec; display:flex; align-items:center; justify-content:center; transition:opacity .5s; }
+#splash img { width:min(70vw,300px); animation:sway 2.4s ease-in-out infinite; }
+#splash.out { opacity:0; pointer-events:none; }
