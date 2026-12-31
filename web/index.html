@@ -6,12 +6,13 @@
 <title>Petal Garland (web preview)</title>
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body data-theme="blush">
 <div id="app">
   <section id="title" class="screen">
     <img class="logo" src="art/16-logo-petal-garland.png" alt="Petal Garland">
     <img class="fox" src="art/10-companion-fox.png" alt="">
     <button class="big" id="play">Play</button>
+    <div class="themes" id="themes"></div>
     <button class="link" id="levelsBtn">Levels</button>
     <p class="note">Web preview. All 30 Spring Cottage levels are open for testing.</p>
   </section>
@@ -19,6 +20,7 @@
     <header>
       <button class="chip" id="back" aria-label="Levels">&#9776;</button>
       <div class="title"><b id="lvTitle"></b><span id="lvSub"></span></div>
+      <button class="chip" id="themeBtn" aria-label="Theme">&#127912;</button>
       <div class="goal" id="goal"></div>
     </header>
     <div id="banner" class="banner hidden"></div>
@@ -36,6 +38,7 @@
     <div id="grid"></div>
     <button class="link" id="closeLevels">Close</button>
   </section>
+  <div id="layer"></div>
   <div id="win" class="overlay hidden">
     <div class="card">
       <img src="art/06-burst-pink.png" class="burst" alt="">

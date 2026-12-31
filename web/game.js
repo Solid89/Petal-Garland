@@ -24,7 +24,8 @@
   var save = loadSave(); persist();
 
   // ---- state ----
-  var game = null, sel = null, drag = null, hintTimer = null, strandTimer = null, fx = { done: [], swing: [] };
+  var game = null, sel = null, drag = null, hintTimer = null, strandTimer = null, fx = { done: [], swing: [] }, pendingHide = {};
+  var THEMES = ['blush', 'cocoa', 'sky', 'pine'], SWATCH = { blush: '#f0a0b0', cocoa: '#7a4c34', sky: '#8fb4e3', pine: '#7fa186' };
 
   function art(name) { return (window.PG_ART && window.PG_ART[name]) || 'art/' + name + '.png'; }
   function flowerArt(f) { return art('04-flower-' + E.FLOWERS[f]); }
@@ -51,7 +52,7 @@
 
   function start(id) {
     var lv = LEVELS.filter(function (l) { return l.id === id; })[0] || LEVELS[0];
-    game = new E.Game(lv); sel = null; clearHint(); fx = { done: [], swing: [] };
+    game = new E.Game(lv); sel = null; pendingHide = {}; layer.innerHTML = ''; clearHint(); fx = { done: [], swing: [] };
     $('win').classList.add('hidden'); $('banner').classList.add('hidden');
     show('game'); render(); checkStranded();
     try { history.replaceState(null, '', '#L' + lv.id); } catch (e) {}
@@ -78,6 +79,7 @@
         var fl = document.createElement('div'); fl.className = 'fl'; fl.style.top = (k * PITCH) + 'px';
         fl.dataset.slot = i; fl.dataset.idx = k;
         if (sel && sel.slot === i && k >= sel.idx) fl.classList.add('sel');
+        if (pendingHide[i + ':' + k]) fl.classList.add('hide');
         var im = document.createElement('img'); im.src = flowerArt(f); fl.appendChild(im); cord.appendChild(fl);
       });
       col.appendChild(cord);
@@ -96,7 +98,7 @@
   function updateHud() {
     var s = game.state;
     $('lvTitle').textContent = 'Level ' + game.level.id;
-    $('lvSub').textContent = 'Spring Cottage \u00b7 Moves ' + game.moves + ' \u00b7 Par ' + game.level.par;
+    $('lvSub').textContent = 'Moves ' + game.moves + ' \u00b7 Par ' + game.level.par;
     $('goal').textContent = 'Bouquets ' + s.completed + '/' + s.total;
     $('cUndo').textContent = save.inv.undos; $('cHint').textContent = save.inv.hints; $('cSpool').textContent = save.inv.spools;
     $('undo').classList.toggle('off', !game.history.length || save.inv.undos <= 0);
@@ -110,21 +112,119 @@
   }
   function colEl(slot) { return document.querySelector('.col[data-slot="' + slot + '"]'); }
 
+  // ---- physics: a bunch hangs from its first flower and sways; cord stays attached to the spool ----
+  var layer = $('layer');
+  function centres(slot, idx, n) {
+    var out = [];
+    for (var k = idx; k < idx + n; k++) {
+      var el = document.querySelector('.fl[data-slot="' + slot + '"][data-idx="' + k + '"]');
+      if (!el) return null;
+      var r = el.getBoundingClientRect(); out.push({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+    }
+    return out;
+  }
+  // Creates sprites for `flowers` starting at `pos` (array of {x,y}). anchor = where the cord leaves the rope.
+  function makeGhost(flowers, pos, anchor) {
+    var g = { nodes: [], anchor: anchor, mode: 'hold', ptr: null, targets: null, done: null, t0: 0, raf: 0, cord: null };
+    flowers.forEach(function (f, i) {
+      var el = document.createElement('div'); el.className = 'gf'; el.style.zIndex = 100 - i;
+      var im = document.createElement('img'); im.src = flowerArt(f); el.appendChild(im); layer.appendChild(el);
+      g.nodes.push({ el: el, x: pos[i].x, y: pos[i].y, vx: 0, vy: 0, rot: 0 });
+    });
+    if (anchor) { g.cord = document.createElement('div'); g.cord.className = 'gcord'; layer.appendChild(g.cord); }
+    g.last = performance.now();
+    function frame(now) {
+      var dt = Math.min(2.5, (now - g.last) / 16.67); g.last = now;
+      var N = g.nodes, i, n, tx, ty, k, damp;
+      for (i = 0; i < N.length; i++) {
+        n = N[i];
+        if (g.mode === 'hold') {
+          if (i === 0) { tx = g.ptr.x; ty = g.ptr.y + 14; k = 0.30; damp = 0.74; }
+          else { tx = N[i - 1].x; ty = N[i - 1].y + PITCH; k = 0.22 + 0.02 * i; damp = 0.80; }
+        } else { tx = g.targets[i].x; ty = g.targets[i].y; k = 0.24; damp = 0.70; }
+        n.vx = (n.vx + (tx - n.x) * k * dt) * Math.pow(damp, dt); n.vy = (n.vy + (ty - n.y) * k * dt) * Math.pow(damp, dt);
+        n.x += n.vx * dt; n.y += n.vy * dt;
+      }
+      for (i = 0; i < N.length; i++) {          // tilt follows the lag between a flower and the one above it
+        n = N[i];
+        var ref = i === 0 ? { x: n.x - n.vx * 2.2, y: n.y - PITCH } : N[i - 1];
+        var tilt = Math.atan2(n.x - ref.x, Math.max(10, n.y - ref.y)) * 57.3 * 0.9 + (i === 0 ? n.vx * 0.9 : 0);
+        n.rot += (Math.max(-32, Math.min(32, tilt)) - n.rot) * 0.5;
+        n.el.style.transform = 'translate(' + (n.x - 22) + 'px,' + (n.y - 22) + 'px) rotate(' + n.rot.toFixed(1) + 'deg)';
+      }
+      if (g.cord) {
+        var dx = N[0].x - g.anchor.x, dy = (N[0].y - 20) - g.anchor.y, len = Math.hypot(dx, dy);
+        g.cord.style.width = len + 'px'; g.cord.style.left = g.anchor.x + 'px'; g.cord.style.top = g.anchor.y + 'px';
+        g.cord.style.transform = 'rotate(' + Math.atan2(dy, dx) + 'rad)';
+      }
+      if (g.mode === 'settle') {
+        var still = N.every(function (m, j) { return Math.hypot(m.x - g.targets[j].x, m.y - g.targets[j].y) < 1.2 && Math.hypot(m.vx, m.vy) < 0.6; });
+        if (still || now - g.t0 > 700) return g.finish();
+      }
+      g.raf = requestAnimationFrame(frame);
+    }
+    g.settle = function (targets, done) { g.mode = 'settle'; g.targets = targets; g.done = done; g.t0 = performance.now(); };
+    g.finish = function () {
+      cancelAnimationFrame(g.raf); g.nodes.forEach(function (m) { m.el.remove(); }); if (g.cord) g.cord.remove();
+      var d = g.done; g.done = null; if (d) d();
+    };
+    g.raf = requestAnimationFrame(frame);
+    return g;
+  }
+  function petals(x, y) {
+    var im = document.createElement('img'); im.className = 'petals'; im.src = art('06-burst-pink');
+    im.style.left = x + 'px'; im.style.top = y + 'px'; layer.appendChild(im); setTimeout(function () { im.remove(); }, 760);
+  }
+  function anchorFor(slot, idx) {
+    var c = colEl(slot); if (!c) return null;
+    if (idx > 0) { var p = centres(slot, idx - 1, 1); return p && { x: p[0].x, y: p[0].y + 16 }; }
+    var sp = c.querySelector('.spool'); if (!sp) return null; var r = sp.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.bottom - 10 };
+  }
+
   // ---- moves ----
-  function tryMove(from, idx, to) {
+  // `ghost` is the live drag sprite (if the bunch was dragged); otherwise the bunch flies from its rope to the new one.
+  function tryMove(from, idx, to, ghost) {
     var move = { from: from, index: idx, to: to }, err = E.check(game.state, move);
     sel = null;
+    var n = game.state.slots[from] ? game.state.slots[from].flowers.length - idx : 0;
     if (err) {
-      var c = colEl(to); if (c) { c.classList.add('shake'); }
-      toast(REASONS[err]); render(); var c2 = colEl(to); if (c2) { c2.classList.add('shake'); }
+      toast(REASONS[err]);
+      if (ghost) {                                   // invalid drop: spring back to where the bunch came from
+        var home = centres(from, idx, n);
+        if (home) ghost.settle(home, function () { document.querySelectorAll('.fl.dragging').forEach(function (e) { e.classList.remove('dragging'); }); var c = colEl(to); if (c) { c.classList.add('shake'); setTimeout(function () { c.classList.remove('shake'); }, 400); } });
+        else ghost.finish();
+        return false;
+      }
+      render(); var c2 = colEl(to); if (c2) c2.classList.add('shake');
       return false;
     }
     clearHint();
-    var before = game.state.slots.map(function (c) { return c; });
+    var flowers = game.state.slots[from].flowers.slice(idx);
+    var start = ghost ? ghost.nodes.map(function (m) { return { x: m.x, y: m.y }; }) : centres(from, idx, n);
+    var anchor = ghost ? ghost.anchor : null;
+    var oldLen = game.state.slots[to].flowers.length;
     var done = game.drag(from, idx, to);
     fx.done = done; fx.swing = done.filter(function (d) { return game.state.slots[d.slot]; }).map(function (d) { return d.slot; });
-    render(); afterChange();
+    pendingHide = {}; for (var q = 0; q < n; q++) pendingHide[to + ':' + (oldLen + q)] = 1;
+    render();
+    var dst = done.length ? null : centres(to, oldLen, n);
+    if (ghost) ghost.finish();                       // old sprite replaced by a fresh one that lands on the rope
+    if (start && dst) {
+      var g2 = makeGhost(flowers, start, null);
+      if (ghost) g2.nodes.forEach(function (m, i) { m.vx = ghost.nodes[i].vx; m.vy = ghost.nodes[i].vy; m.rot = ghost.nodes[i].rot; });
+      g2.settle(dst, function () { land(to, oldLen, n); });
+    } else { pendingHide = {}; document.querySelectorAll('.fl.hide').forEach(function (e) { e.classList.remove('hide'); }); done.forEach(function (d) { var c = colEl(d.slot); if (c) { var r = c.getBoundingClientRect(); petals(r.left + r.width / 2, r.top + 90); } }); }
+    afterChange();
     return true;
+  }
+  function land(slot, from, n) {                    // valid drop: bounce + a petal burst per flower
+    for (var k = from; k < from + n; k++) {
+      delete pendingHide[slot + ':' + k];
+      var el = document.querySelector('.fl[data-slot="' + slot + '"][data-idx="' + k + '"]');
+      if (!el) continue;
+      el.classList.remove('hide'); el.classList.add('bounce');
+      var r = el.getBoundingClientRect(); petals(r.left + 22, r.top + 22);
+    }
   }
   function afterChange() {
     $('banner').classList.add('hidden');
@@ -157,7 +257,7 @@
   $('undo').onclick = function () {
     if (!game.history.length) return toast('Nothing to undo.');
     if (save.inv.undos <= 0) return toast('No undos left. They refill tomorrow.');
-    save.inv.undos--; persist(); game.undo(); sel = null; clearHint(); render(); afterChange();
+    save.inv.undos--; persist(); game.undo(); sel = null; pendingHide = {}; clearHint(); render(); afterChange();
   };
   $('hint').onclick = function () {
     if (save.inv.hints <= 0) return toast('No hints left. They refill tomorrow.');
@@ -189,24 +289,24 @@
   window.addEventListener('pointermove', function (ev) {
     if (!drag) return;
     if (!drag.moved && drag.fl && Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) > 8) {
-      drag.moved = true; sel = null; clearHint();
-      var g = document.createElement('div'); g.className = 'ghost';
-      var cord = game.state.slots[drag.slot];
-      cord.flowers.slice(drag.idx).forEach(function (f) { var im = document.createElement('img'); im.src = flowerArt(f); g.appendChild(im); });
-      document.body.appendChild(g); drag.ghost = g;
-      document.querySelectorAll('.fl[data-slot="' + drag.slot + '"]').forEach(function (e) { if (+e.dataset.idx >= drag.idx) e.classList.add('dragging'); });
+      var cord = game.state.slots[drag.slot], n = cord.flowers.length - drag.idx, pos = centres(drag.slot, drag.idx, n);
+      if (pos) {
+        drag.moved = true; sel = null; clearHint();
+        drag.n = n; drag.ghost = makeGhost(cord.flowers.slice(drag.idx), pos, anchorFor(drag.slot, drag.idx));
+        drag.ghost.ptr = { x: pos[0].x, y: pos[0].y };
+        document.querySelectorAll('.fl[data-slot="' + drag.slot + '"]').forEach(function (e) { if (+e.dataset.idx >= drag.idx) e.classList.add('dragging'); });
+      }
     }
     if (drag.moved) {
-      drag.ghost.style.left = ev.clientX + 'px'; drag.ghost.style.top = (ev.clientY + 22) + 'px';
+      drag.ghost.ptr = { x: ev.clientX, y: ev.clientY };
       document.querySelectorAll('.col.drop').forEach(function (c) { c.classList.remove('drop'); });
-      var over = colUnder(ev.clientX, ev.clientY); if (over) over.classList.add('drop');
+      var over = colUnder(ev.clientX, ev.clientY); if (over && +over.dataset.slot !== drag.slot) over.classList.add('drop');
     }
   });
   function colUnder(x, y) {
     var el = document.elementFromPoint(x, y), c = el && el.closest && el.closest('.col');
     if (c) return c;
-    // Forgiving drop: nearest column horizontally within the board.
-    var best = null, bd = 1e9;
+    var best = null, bd = 1e9;                       // forgiving drop: nearest column horizontally
     document.querySelectorAll('.col').forEach(function (cc) {
       if (cc.style.visibility === 'hidden') return;
       var r = cc.getBoundingClientRect(); if (y < r.top - 20 || y > r.bottom + 20) return;
@@ -218,13 +318,14 @@
     if (!drag) return; var d = drag; drag = null;
     document.querySelectorAll('.col.drop').forEach(function (c) { c.classList.remove('drop'); });
     if (d.ghost) {
-      d.ghost.remove();
       var tc = colUnder(ev.clientX, ev.clientY);
-      document.querySelectorAll('.dragging').forEach(function (e) { e.classList.remove('dragging'); });
-      if (tc && +tc.dataset.slot !== d.slot) tryMove(d.slot, d.idx, +tc.dataset.slot);
+      if (tc && +tc.dataset.slot !== d.slot) tryMove(d.slot, d.idx, +tc.dataset.slot, d.ghost);
+      else {                                         // dropped nowhere: spring back
+        var home = centres(d.slot, d.idx, d.n);
+        if (home) d.ghost.settle(home, function () { document.querySelectorAll('.fl.dragging').forEach(function (e) { e.classList.remove('dragging'); }); }); else d.ghost.finish();
+      }
       return;
     }
-    // tap
     var up = ev.target.closest && ev.target.closest('.col'); if (!up || !game || $('game').classList.contains('hidden')) return;
     var slot = +up.dataset.slot;
     if (d.fl) {
@@ -236,9 +337,21 @@
     }
   });
   window.addEventListener('pointercancel', function () {
-    drag = null; document.querySelectorAll('.ghost').forEach(function (g) { g.remove(); });
-    document.querySelectorAll('.dragging,.drop').forEach(function (e) { e.classList.remove('dragging', 'drop'); });
+    if (drag && drag.ghost) drag.ghost.finish();
+    drag = null; document.querySelectorAll('.dragging,.drop').forEach(function (e) { e.classList.remove('dragging', 'drop'); });
   });
+
+  // ---- themes (backdrop + UI colours change together) ----
+  function setTheme(t) {
+    if (THEMES.indexOf(t) < 0) t = 'blush'; save.theme = t; persist(); document.body.dataset.theme = t;
+    document.querySelectorAll('#themes button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === t); });
+  }
+  THEMES.forEach(function (t) {
+    var b = document.createElement('button'); b.dataset.t = t; b.setAttribute('aria-label', t + ' theme'); b.style.background = SWATCH[t];
+    b.onclick = function () { setTheme(t); }; $('themes').appendChild(b);
+  });
+  $('themeBtn').onclick = function () { setTheme(THEMES[(THEMES.indexOf(save.theme || 'blush') + 1) % THEMES.length]); toast(save.theme.charAt(0).toUpperCase() + save.theme.slice(1) + ' theme'); };
+  setTheme(save.theme || 'blush');
 
   // ---- nav ----
   $('play').onclick = function () { start(firstOpen()); };
