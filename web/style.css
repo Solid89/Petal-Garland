@@ -201,3 +201,12 @@ footer { width:100%; display:flex; justify-content:center; gap:14px; padding:6px
 .buy { display:flex; align-items:center; gap:10px; text-align:left; background:var(--cream); border:2px solid var(--edge); border-radius:18px; padding:8px 10px; font:inherit; color:inherit; cursor:pointer; }
 .buy img { width:64px; flex:none; } .buy span { flex:1; } .buy b { display:block; font-size:15px; } .buy small { display:block; font-size:11px; opacity:.8; line-height:1.2; }
 .buy em { font-style:normal; font-weight:800; background:#f08a8a; color:#fff; border-radius:12px; padding:4px 10px; }
+
+.stars img { width:44px; margin:0 2px; }
+.winbq { display:flex; justify-content:center; gap:2px; margin:4px 0; } .winbq img { height:70px; max-width:22%; object-fit:contain; }
+.tiles { display:flex; gap:8px; justify-content:center; margin:8px 0 2px; }
+.tiles div { background:var(--cream); border:2px solid var(--edge); border-radius:14px; padding:4px 10px; min-width:72px; } .tiles small { display:block; font-size:11px; opacity:.75; } .tiles b { font-size:15px; }
+#giftBody { padding:14px; display:flex; flex-direction:column; align-items:center; gap:10px; } #giftBody .bd { background:var(--cream); border-radius:20px; padding:14px 18px; } #giftBody .big { margin-top:8px; }
+
+.srow { display:flex; justify-content:space-between; align-items:center; margin:8px 0; font-size:15px; }
+.tuimg { height:80px; margin-bottom:4px; } #tutorial p { font-size:14px; margin:6px 0; }

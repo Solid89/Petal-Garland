@@ -34,7 +34,7 @@
     </div>
     <div class="themes" id="themes"></div>
     <button class="link" id="levelsBtn">Test levels (buds + frozen previews)</button>
-    <p class="note">Web preview. Shop, Album, Daily, Gift: not built yet.</p>
+    <p class="note">Web preview. Daily Bouquet isn&rsquo;t built yet. Shop buttons buy instantly with no payment.</p>
   </section>
   <section id="map" class="screen hidden">
     <header>
@@ -78,6 +78,14 @@
     <p class="bdnote" id="shopOwn"></p>
     <p class="bdnote">Preview only: buttons “buy” instantly with no payment. The native app will use StoreKit.</p>
   </section>
+  <section id="gift" class="screen hidden">
+    <header>
+      <button class="chip" id="giftHome" aria-label="Home"><img src="art/pv-btn-home.png" alt=""></button>
+      <div class="title"><b>Gift</b><span id="giftSub"></span></div>
+      <span style="width:44px"></span>
+    </header>
+    <div id="giftBody"></div>
+  </section>
   <section id="badges" class="screen hidden">
     <header>
       <button class="chip" id="bdHome" aria-label="Home"><img src="art/pv-btn-home.png" alt=""></button>
@@ -102,12 +110,25 @@
     <div class="card">
       <img src="art/06-burst-pink.png" class="burst" alt="">
       <h2>Bouquet delivered!</h2>
+      <div id="winBq" class="winbq"></div>
       <div id="winStars" class="stars"></div>
+      <div id="winTiles" class="tiles"></div>
       <p id="winInfo"></p>
-      <div class="row"><button class="big" id="next">Next level</button><button class="link" id="replay">Replay</button><button class="link" id="winLevels">Levels</button></div>
+      <div class="row"><button class="big" id="next">Next level</button><button class="link" id="replay">Replay</button><button class="link" id="winHome">Home</button><button class="link" id="winLevels">Levels</button></div>
     </div>
   </div>
 </div>
+<div id="settings" class="overlay hidden"><div class="card">
+  <h2>Settings</h2>
+  <div class="srow"><span>Theme</span><button id="setTheme" class="link">Change</button></div>
+  <div class="srow"><span>Sound</span><button id="setSound" class="link"></button></div>
+  <div class="srow"><span>Music (lofi, placeholder)</span><button id="setMusic" class="link"></button></div>
+  <div class="row"><button class="big" id="setHow">How to play</button><button class="link" id="setReset">Reset preview progress</button><button class="link" id="setClose">Close</button></div>
+</div></div>
+<div id="tutorial" class="overlay hidden"><div class="card">
+  <img id="tuImg" class="tuimg" alt=""><h2 id="tuH"></h2><p id="tuP"></p>
+  <div class="row"><button class="big" id="tuNext">Next</button><button class="link" id="tuSkip">Skip</button></div>
+</div></div>
 <div id="splash"><img src="art/pv-loading.png" alt="Petal Garland"></div>
 <script src="engine.js"></script>
 <script src="levels.js"></script>

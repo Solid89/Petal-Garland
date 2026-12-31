@@ -31,7 +31,7 @@
   var game = null, sel = null, drag = null, hintTimer = null, strandTimer = null, toastT;
   var pendingHide = {}, override = {};       // override[slot] = rope that is mid-completion (still drawn until it flies away)
   var epoch = 0, busy = 0, winShown = false;
-  var placardItems = [], placardReserved = 0, combo = 0, lastDoneMove = -99;
+  var placardItems = [], placardReserved = 0, combo = 0, lastDoneMove = -99, maxCombo = 0, levelStart = Date.now();
   var pitch = 50, flSize = 42;
   var THEMES = ['blush', 'cocoa', 'sky', 'pine'], SWATCH = { blush: '#f0a0b0', cocoa: '#7a4c34', sky: '#8fb4e3', pine: '#7fa186' };
   // Rope colour = the colour of its spool (sampled from the spool art).
@@ -115,7 +115,7 @@
   }
 
   // ---- screens ----
-  function show(id) { ['title', 'game', 'levels', 'map', 'badges', 'shop'].forEach(function (s) { $(s).classList.toggle('hidden', s !== id); }); }
+  function show(id) { ['title', 'game', 'levels', 'map', 'badges', 'shop', 'gift'].forEach(function (s) { $(s).classList.toggle('hidden', s !== id); }); }
   function buildLevels() {
     [['grid', LEVELS], ['grid2', PREVIEWS.filter(function (l) { return l.id < 90; })], ['grid3', PREVIEWS.filter(function (l) { return l.id >= 90; })]].forEach(function (pair) {
       var g = $(pair[0]); g.innerHTML = '';
@@ -138,9 +138,10 @@
   function start(id) {
     var lv = ALL.filter(function (l) { return l.id === id; })[0] || LEVELS[0];
     abortAll();
-    game = new E.Game(lv); sel = null; winShown = false; placardItems = []; placardReserved = 0; undoneThisLevel = false; combo = 0; lastDoneMove = -99;
+    game = new E.Game(lv); sel = null; winShown = false; placardItems = []; placardReserved = 0; undoneThisLevel = false; combo = 0; maxCombo = 0; levelStart = Date.now(); lastDoneMove = -99;
     $('win').classList.add('hidden'); $('banner').classList.add('hidden');
     show('game'); renderPlacard(); render({ intro: true }); checkStranded();
+    if (!save.tutDone && lv.id === 1 && !location.search.match(/speed/)) setTimeout(function () { showTutorial(0); }, 900);
     try { history.replaceState(null, '', location.search + '#L' + lv.id); } catch (e) {}
   }
 
@@ -412,9 +413,9 @@
     if (!col) { delete override[slot]; placardItems.push({ kind: cord.kind === 'order' ? 'order' : 'colored', species: cord.target, pattern: cord.pattern }); renderPlacard(); refreshCol(slot, { swing: true }); return end(); }
     var cr = col.getBoundingClientRect(), sock = reserveSocket();
     // 1. glow + check, affirmation, confetti
-    combo = (game.moves - lastDoneMove <= 6) ? combo + 1 : 1; lastDoneMove = game.moves;
+    combo = (game.moves - lastDoneMove <= 6) ? combo + 1 : 1; lastDoneMove = game.moves; if (combo > maxCombo) maxCombo = combo;
     var gl = img(art('06-check-glow'), 'glow'); gl.style.left = (cr.left + cr.width / 2) + 'px'; gl.style.top = (cr.top + 70) + 'px'; layer.appendChild(gl); setTimeout(function () { gl.remove(); }, T(950));
-    var af = div('affirm'); af.textContent = WORDS[Math.min(combo, WORDS.length) - 1]; layer.appendChild(af); setTimeout(function () { af.remove(); }, T(1400));
+    chime(); var af = div('affirm'); af.textContent = WORDS[Math.min(combo, WORDS.length) - 1]; layer.appendChild(af); setTimeout(function () { af.remove(); }, T(1400));
     emitConfetti(cr.left + cr.width / 2, cr.top + 90, 26 + combo * 6);
     // 2. flowers fly up to the spool, zig-zagging, leaving a colour trail
     later(560, function () {
@@ -504,8 +505,11 @@
     save.stars[id] = Math.max(save.stars[id] || 0, st);
     if (first) { save.cleared = (save.cleared || 0) + 1; if (save.cleared % 10 === 0) grantSpool(1); }
     persist(); buildLevels();
-    $('winStars').innerHTML = [1, 2, 3].map(function (n) { return '<span class="' + (n <= st ? '' : 'off') + '">\u2605</span>'; }).join('');
-    $('winInfo').textContent = game.moves + ' moves \u00b7 par ' + game.level.par;
+    $('winStars').innerHTML = [1, 2, 3].map(function (n) { return '<img src="' + art(n <= st ? 'pv-star-gold' : 'pv-star-empty') + '">'; }).join('');
+    var secs = Math.round((Date.now() - levelStart) / 1000);
+    $('winBq').innerHTML = placardItems.filter(Boolean).slice(0, 7).map(function (it) { return '<img src="' + art('pv-bq-' + bqKey(it)) + '">'; }).join('');
+    $('winTiles').innerHTML = [['Steps', game.moves + ' / ' + game.level.par], ['Time', Math.floor(secs / 60) + ':' + ('0' + (secs % 60)).slice(-2)], ['Combo', 'x' + Math.max(1, maxCombo)]].map(function (t) { return '<div><small>' + t[0] + '</small><b>' + t[1] + '</b></div>'; }).join('');
+    checkBadges();
     $('next').style.display = ALL.some(function (l) { return l.id === id + 1; }) ? '' : 'none';
     $('win').classList.remove('hidden');
   }
@@ -649,7 +653,26 @@
   $('navMap').onclick = openMap; $('levelsBtn').onclick = function () { buildLevels(); show('levels'); };
   $('closeLevels').onclick = function () { if (game && !$('game').classList.contains('hidden')) show('game'); else showHome(); };
   $('back').onclick = showHome; $('mapHome').onclick = showHome;
-  $('homeGear').onclick = cycleTheme; $('mapGear').onclick = cycleTheme;
+  // ---- settings, sound toggle (placeholder: a soft chime only), tutorial ----
+  var actx = null;
+  function chime() { if (save.sound === false) return; try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); var o = actx.createOscillator(), gn = actx.createGain(); o.frequency.value = 660; o.type = 'sine'; gn.gain.value = 0.05; o.connect(gn); gn.connect(actx.destination); o.start(); gn.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + 0.25); o.stop(actx.currentTime + 0.26); } catch (e) {} }
+  function openSettings() {
+    $('setSound').textContent = save.sound === false ? 'Off' : 'On'; $('setMusic').textContent = save.music ? 'On (no track yet)' : 'Off';
+    $('settings').classList.remove('hidden');
+  }
+  $('setSound').onclick = function () { save.sound = save.sound === false; persist(); openSettings(); chime(); };
+  $('setMusic').onclick = function () { save.music = !save.music; persist(); openSettings(); };
+  $('setTheme').onclick = cycleTheme; $('setClose').onclick = function () { $('settings').classList.add('hidden'); };
+  $('setReset').onclick = function () { if (confirm('Reset all preview progress?')) { localStorage.removeItem(SAVE_KEY); location.reload(); } };
+  var TU = [['pv-tu-hand-drag', 'Drag a bunch', 'Press a flower and drag it, with everything below it, onto another rope. The rope end must match the bunch\u2019s top flower, or the rope must be empty.'],
+    ['pv-tu-hand-tap', 'Or tap, then tap', 'Tap a flower to pick it up, then tap the rope to put it down.'],
+    ['pv-tu-bulb', 'Fill every pot', 'Sort each rope to one kind of flower. The full pot flies up to the counter. Hint and Undo are in the tray, and you get a free extra rope once per level.']];
+  var tuI = 0;
+  function showTutorial(i) { tuI = i; $('tuImg').src = art(TU[i][0]); $('tuH').textContent = TU[i][1]; $('tuP').textContent = TU[i][2]; $('tuNext').textContent = i === TU.length - 1 ? 'Got it' : 'Next'; $('tutorial').classList.remove('hidden'); }
+  $('tuNext').onclick = function () { if (tuI < TU.length - 1) showTutorial(tuI + 1); else { $('tutorial').classList.add('hidden'); save.tutDone = true; persist(); } };
+  $('tuSkip').onclick = function () { $('tutorial').classList.add('hidden'); save.tutDone = true; persist(); };
+  $('setHow').onclick = function () { $('settings').classList.add('hidden'); showTutorial(0); };
+  $('homeGear').onclick = openSettings; $('mapGear').onclick = openSettings; if ($('themeBtn')) $('themeBtn').onclick = openSettings;
   [['navShop', 'Shop'], ['navAlbum', 'Album'], ['navDaily', 'Daily Bouquet'], ['navGift', 'Gift'], ['mShop', 'Shop'], ['mAlbum', 'Album'], ['mDaily', 'Daily Bouquet'], ['mGift', 'Gift']].forEach(function (p) { $(p[0]).onclick = soon(p[1]); });
 
   // ---- badges (24) ----
@@ -723,9 +746,47 @@
     show('shop');
   }
   $('shopHome').onclick = showHome; $('navShop').onclick = openShop; $('mShop').onclick = openShop;
+
+  // ---- badge payouts: tiered, one payout shown in Gift at a time (the rest wait in the queue) ----
+  var TIER = { 1: 'early', 3: 'early', 6: 'early', 8: 'early', 9: 'early', 4: 'mid', 12: 'mid', 13: 'mid', 14: 'mid', 15: 'mid', 17: 'mid', 19: 'mid', 20: 'mid', 22: 'mid', 23: 'mid', 24: 'mid',
+    2: 'hard', 5: 'hard', 7: 'hard', 10: 'hard', 16: 'hard', 18: 'hard', 21: 'hard', 11: 'gold' };
+  function payoutText(id) {
+    var t = TIER[id];
+    if (t === 'early') return '5 undos'; if (t === 'mid') return '3 hints';
+    if (t === 'hard') return hasPerm() ? '6 hints (Permanent owners get hints, not a spool)' : '1 spool + 5 hints';
+    return 'A golden cosmetic (shown in the native app)';
+  }
+  function checkBadges() {
+    save.badgesEarned = save.badgesEarned || {}; save.giftQueue = save.giftQueue || [];
+    BADGES.forEach(function (b, i) {
+      var id = i + 1; if (save.badgesEarned[id] || b[1]() < b[2]) return;
+      save.badgesEarned[id] = 1; save.giftQueue.push(id); toast('Badge earned: ' + b[0] + '. Claim it in Gift.');
+    });
+    persist();
+  }
+  function claimGift() {
+    var q = save.giftQueue || []; if (!q.length) return; var id = q.shift(), t = TIER[id];
+    if (t === 'early') save.inv.undos += 5; else if (t === 'mid') save.inv.hints += 3;
+    else if (t === 'hard') { grantSpool(1); save.inv.hints += 5; } else save.golden = true;
+    persist(); openGift(); toast('Claimed: ' + payoutText(id));
+  }
+  function openGift() {
+    var q = save.giftQueue || [], b = $('giftBody'); b.innerHTML = '';
+    if (!q.length) { b.innerHTML = '<p class="bdnote">Nothing waiting. Earn a badge and its reward arrives here.</p>'; }
+    else {
+      var id = q[0], d = div('bd'); d.appendChild(img(art('pv-bd-' + ('0' + id).slice(-2)))); d.firstChild.style.width = '120px';
+      var n = document.createElement('b'); n.textContent = BADGES[id - 1][0]; n.style.fontSize = '16px'; var p = document.createElement('i'); p.textContent = 'Reward: ' + payoutText(id);
+      d.appendChild(n); d.appendChild(p);
+      var cb = document.createElement('button'); cb.className = 'big'; cb.textContent = 'Claim'; cb.onclick = claimGift; d.appendChild(cb);
+      b.appendChild(d); if (q.length > 1) { var m = document.createElement('p'); m.className = 'bdnote'; m.textContent = (q.length - 1) + ' more waiting. One reward at a time.'; b.appendChild(m); }
+    }
+    $('giftSub').textContent = q.length ? q.length + ' waiting' : 'Daily gifts and badge rewards'; show('gift');
+  }
+  $('giftHome').onclick = showHome; $('navGift').onclick = openGift; $('mGift').onclick = openGift;
   $('bdHome').onclick = showHome; $('navAlbum').onclick = openBadges; $('mAlbum').onclick = openBadges;
   $('next').onclick = function () { start(game.level.id + 1); };
   $('replay').onclick = function () { start(game.level.id); };
+  $('winHome').onclick = function () { $('win').classList.add('hidden'); showHome(); };
   $('winLevels').onclick = function () { $('win').classList.add('hidden'); openMap(); };
   buildLevels(); showHome();
   setTimeout(function () { var sp = $('splash'); if (sp) { sp.classList.add('out'); setTimeout(function () { sp.remove(); }, 600); } }, 1300);
