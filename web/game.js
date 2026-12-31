@@ -822,7 +822,7 @@
 
 
   // ---- customers: order levels open with a customer card; finishing one earns a thank-you note ----
-  var CUST = [['Sofia', 'a wedding bouquet'], ['Marco', 'a get-well garland'], ['Ruth', 'something for my kitchen window'], ['Elias', 'a harvest-day garland'], ['Yuki', 'a spring blossom garland'], ['Naledi', 'a sunset garland'], ['Omar', 'a surprise for my wife'], ['Luna', 'a bouquet for the night market']];
+  var CUST = [['Sofia', 'a wedding bouquet'], ['Elias', 'a get-well garland'], ['Ruth', 'something for my kitchen window'], ['Marco', 'a harvest-day garland'], ['Yuki', 'a spring blossom garland'], ['Naledi', 'a sunset garland'], ['Omar', 'a surprise for my wife'], ['Luna', 'a bouquet for the night market']];
   var THANKS = ['It is exactly what I imagined. Thank you!', 'You made my whole week. Thank you!', 'So beautiful. I will treasure it.', 'The colours are perfect. Thank you!'];
   function custFor(id) { return CUST[id % CUST.length]; }
   function orderPattern(l) { var c = l.cords.concat(l.queue).filter(function (x) { return x.kind === 'order'; })[0]; return c ? c.pattern : null; }
