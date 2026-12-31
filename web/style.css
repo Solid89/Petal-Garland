@@ -223,13 +223,19 @@ footer { width:100%; display:flex; justify-content:center; gap:14px; padding:6px
 .plot.empty { align-items:center; background:#c99a62; opacity:.85; }
 .plot img { width:76px; transform-origin:50% 100%; transition:transform .5s; margin-bottom:2px; }
 .plot .stage { position:absolute; right:4px; top:3px; font-size:10px; background:#fff; color:#5c3a1a; border-radius:8px; padding:0 5px; }
-#bgw { position:fixed; inset:-20px; background:center/cover no-repeat; filter:blur(4px) saturate(1.1); opacity:0; transition:opacity .5s; pointer-events:none; z-index:0; }
-#bgw.on { opacity:.9; }
 .cord .knot { position:absolute; left:50%; width:calc(41px * var(--u)); margin-left:calc(-20.5px * var(--u)); transform:translateY(-50%); z-index:4; pointer-events:none; }
 .cord .knot.loose { width:calc(51px * var(--u)); margin-left:calc(-25.5px * var(--u)); }
 #layer .knotfx { position:absolute; transform:translate(-50%,-50%); z-index:19; pointer-events:none; animation:kfade calc(.7s * var(--spd)) ease-out forwards; }
 @keyframes kfade { from{opacity:1; transform:translate(-50%,-50%) scale(1)} to{opacity:0; transform:translate(-50%,-62%) scale(1.15)} }
-#bgw.sharp { filter:none; inset:0; background-size:cover; background-position:center top; opacity:1; }
-#bgw.on { filter:none; inset:0; background-size:cover; background-position:center top; opacity:1; }
 #bgb { position:fixed; inset:0; opacity:0; transition:opacity .35s; pointer-events:none; z-index:0; background-size:100% 100%, cover; }
 #bgb.on { opacity:1; }
+/* Home / Map / end-card scene, built from Kelly's anchored Spring assets (top group hugs the top, bottom group the bottom) */
+#bgw { position:fixed; inset:0; z-index:0; opacity:0; transition:opacity .5s; pointer-events:none; overflow:hidden; background:linear-gradient(#8fd0f5 0, #cdeafb 24%, #a7d672 25%, #78b04a 100%); }
+#bgw.on { opacity:1; }
+#bgw .sc-top, #bgw .sc-bot { position:absolute; left:50%; width:min(100vw,440px); transform:translateX(-50%); }
+#bgw .sc-top { top:0; height:72vw; max-height:317px; } #bgw .sc-bot { bottom:0; height:60vw; max-height:264px; }
+#bgw img { position:absolute; display:block; }
+#bgw .sc-cot { left:21%; width:58%; top:4%; } #bgw .sc-tree { left:66%; width:42%; top:-1%; }
+#bgw .sc-fl { left:-10%; width:56%; top:42%; } #bgw .sc-fr { left:54%; width:56%; top:42%; }
+#bgw .sc-gr { left:-2%; width:104%; bottom:-2%; } #bgw .sc-tu { left:-4%; width:40%; bottom:3%; } #bgw .sc-la { right:-4%; width:40%; bottom:3%; }
+#bgb .sc-br { position:absolute; right:-6%; top:-3%; width:46%; opacity:.22; transform:rotate(8deg); }

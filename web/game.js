@@ -131,11 +131,11 @@
   function bgbImage() { return 'radial-gradient(ellipse at 50% 46%, rgba(0,0,0,0) 52%, var(--vg) 100%)'; }
   function setBackdrop(screen, mode) {
     var paint = mode === 'paint' || screen === 'map' || screen === 'title', board = !paint && screen === 'game', on = save.backdrop !== false;
-    var el = $('bgw'); el.style.backgroundImage = 'url(' + BG1 + ')'; el.classList.toggle('on', on && paint);
+    var el = $('bgw'); el.classList.toggle('on', on && paint);
     var b = $('bgb'); if (board && on) { var id = game ? game.level.id : 1; if (id >= 9000) id = 1; var t = TINT[worldOf(id)]; b.style.backgroundColor = t[0]; b.style.setProperty('--vg', t[1] + 'cc'); b.style.backgroundImage = bgbImage(); }
     b.classList.toggle('on', board && on);
   }
-  var BG1 = 'art/bg-w1.jpg';
+
   function show(id) { setBackdrop(id); ['title', 'game', 'levels', 'map', 'badges', 'shop', 'gift', 'daily', 'garden'].forEach(function (s) { $(s).classList.toggle('hidden', s !== id); }); }
   function buildLevels() {
     [['grid', LEVELS], ['grid2', PREVIEWS.filter(function (l) { return l.id < 50; })], ['grid4', PREVIEWS.filter(function (l) { return l.id >= 60 && l.id < 90; })], ['grid5', PREVIEWS.filter(function (l) { return l.id >= 120 && l.id < 150; })], ['grid6', PREVIEWS.filter(function (l) { return l.id >= 150; })], ['grid3', PREVIEWS.filter(function (l) { return l.id >= 90 && l.id < 120; })]].forEach(function (pair) {
