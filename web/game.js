@@ -25,7 +25,7 @@
     return s;
   }
   function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
-  var save = loadSave(); save.purchases = save.purchases || { starter: false, permanent: false, supporter: false, packs: 0 }; save.sets = save.sets || { par: {}, nu: {}, ns: {}, species: {} }; save.blooms = save.blooms || 0; persist();
+  var save = loadSave(); save.purchases = save.purchases || { starter: false, permanent: false, supporter: false, packs: 0 }; save.sets = save.sets || { par: {}, nu: {}, ns: {}, species: {} }; save.blooms = save.blooms || 0; save.daily = save.daily || { last: null, current: 0, best: 0, freezes: 0, played: 0, secrets: 0, seen: {} }; persist();
 
   // ---- state ----
   var game = null, sel = null, drag = null, hintTimer = null, strandTimer = null, toastT;
@@ -115,7 +115,7 @@
   }
 
   // ---- screens ----
-  function show(id) { ['title', 'game', 'levels', 'map', 'badges', 'shop', 'gift'].forEach(function (s) { $(s).classList.toggle('hidden', s !== id); }); }
+  function show(id) { ['title', 'game', 'levels', 'map', 'badges', 'shop', 'gift', 'daily'].forEach(function (s) { $(s).classList.toggle('hidden', s !== id); }); }
   function buildLevels() {
     [['grid', LEVELS], ['grid2', PREVIEWS.filter(function (l) { return l.id < 90; })], ['grid3', PREVIEWS.filter(function (l) { return l.id >= 90; })]].forEach(function (pair) {
       var g = $(pair[0]); g.innerHTML = '';
@@ -232,7 +232,7 @@
   }
   function updateHud() {
     var s = game.state;
-    $('lvTitle').textContent = 'Level ' + game.level.id;
+    $('lvTitle').textContent = game.level.id === DAILY_ID ? 'Daily Bouquet' : 'Level ' + game.level.id;
     $('lvSub').textContent = 'Moves ' + game.moves + ' \u00b7 Par ' + game.level.par;
     $('cUndo').textContent = save.inv.undos; $('cHint').textContent = save.inv.hints; $('cSpool').textContent = hasPerm() ? '\u221e' : save.inv.spools;
     $('undo').classList.toggle('off', !game.history.length || save.inv.undos <= 0);
@@ -498,19 +498,22 @@
   function grantSpool(n) { if (hasPerm()) save.inv.hints += n; else save.inv.spools += n; }
   var undoneThisLevel = false;
   function win() {
-    var st = game.stars(), id = game.level.id, first = !save.stars[id];
-    if (game.moves <= game.level.par) save.sets.par[id] = 1;
-    if (!undoneThisLevel) save.sets.nu[id] = 1;
-    if (!game.state.extraUsed) save.sets.ns[id] = 1;
-    save.stars[id] = Math.max(save.stars[id] || 0, st);
-    if (first) { save.cleared = (save.cleared || 0) + 1; if (save.cleared % 10 === 0) grantSpool(1); }
-    persist(); buildLevels();
+    var st = game.stars(), id = game.level.id, daily = id === DAILY_ID, first = !save.stars[id], dInfo = '';
+    if (daily) dInfo = completeDaily();
+    else {
+      if (game.moves <= game.level.par) save.sets.par[id] = 1;
+      if (!undoneThisLevel) save.sets.nu[id] = 1;
+      if (!game.state.extraUsed) save.sets.ns[id] = 1;
+      save.stars[id] = Math.max(save.stars[id] || 0, st);
+      if (first) { save.cleared = (save.cleared || 0) + 1; if (save.cleared % 10 === 0) grantSpool(1); }
+    }
+    persist(); buildLevels(); $('winInfo').textContent = dInfo;
     $('winStars').innerHTML = [1, 2, 3].map(function (n) { return '<img src="' + art(n <= st ? 'pv-star-gold' : 'pv-star-empty') + '">'; }).join('');
     var secs = Math.round((Date.now() - levelStart) / 1000);
     $('winBq').innerHTML = placardItems.filter(Boolean).slice(0, 7).map(function (it) { return '<img src="' + art('pv-bq-' + bqKey(it)) + '">'; }).join('');
     $('winTiles').innerHTML = [['Steps', game.moves + ' / ' + game.level.par], ['Time', Math.floor(secs / 60) + ':' + ('0' + (secs % 60)).slice(-2)], ['Combo', 'x' + Math.max(1, maxCombo)]].map(function (t) { return '<div><small>' + t[0] + '</small><b>' + t[1] + '</b></div>'; }).join('');
     checkBadges();
-    $('next').style.display = ALL.some(function (l) { return l.id === id + 1; }) ? '' : 'none';
+    $('next').style.display = !daily && ALL.some(function (l) { return l.id === id + 1; }) ? '' : 'none';
     $('win').classList.remove('hidden');
   }
 
@@ -684,8 +687,8 @@
     ['Perfect World', function () { return LEVELS.filter(function (l) { return save.stars[l.id] === 3; }).length; }, LEVELS.length], ['Master Florist (all 8 worlds perfect)', function () { return 0; }, 8],
     ['Bloom 100 Buds', function () { return save.blooms; }, 100], ['Untie 50 Vine', function () { return 0; }, 50], ['Work 25 Knotted', function () { return 0; }, 25],
     ['Collect 6 Species', function () { return Object.keys(save.sets.species).length; }, 6], ['Collect 12 Species', function () { return Object.keys(save.sets.species).length; }, 12],
-    ['4 Thank-You Notes', function () { return 0; }, 4], ['8 Thank-You Notes', function () { return 0; }, 8], ['10 Secret Messages', function () { return 0; }, 10],
-    ['Daily Bouquet 7', function () { return 0; }, 7], ['Daily Bouquet 30', function () { return 0; }, 30], ['First Weekly Garland', function () { return 0; }, 1],
+    ['4 Thank-You Notes', function () { return 0; }, 4], ['8 Thank-You Notes', function () { return 0; }, 8], ['10 Secret Messages', function () { return save.daily.secrets; }, 10],
+    ['Daily Bouquet 7', function () { return save.daily.best; }, 7], ['Daily Bouquet 30', function () { return save.daily.best; }, 30], ['First Weekly Garland', function () { return 0; }, 1],
     ['Plant 25 Seeds', function () { return 0; }, 25], ['Bee Combo 5', function () { return 0; }, 1]
   ];
   function openBadges() {
@@ -783,6 +786,54 @@
     $('giftSub').textContent = q.length ? q.length + ' waiting' : 'Daily gifts and badge rewards'; show('gift');
   }
   $('giftHome').onclick = showHome; $('navGift').onclick = openGift; $('mGift').onclick = openGift;
+
+  // ---- Daily Bouquet (rules mirror Daily.swift): same puzzle for everyone each day, streak with freezes ----
+  var DAILY_ID = 9000, DAILY_UNLOCK = 10;
+  var SECRETS = ['Every garden begins with one small seed.', 'You are someone\u2019s favourite flower.', 'Slow hands make the prettiest garlands.', 'Today is a good day to bloom.', 'Kindness grows faster than weeds.', 'A little sunshine goes a long way.', 'Roses are red, but so are you when you win.', 'The bees say hello.', 'Plant it, water it, believe in it.', 'Petals fall, flowers come back.', 'Your garden is waiting for you.', 'Some days you bloom, some days you grow.'];
+  function dayHash(day) { var h = 2166136261; for (var i = 0; i < day.length; i++) { h ^= day.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; }
+  function rng(seed) { var s = seed >>> 0; return function () { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }
+  function dailyKind(d) { var w = (d || new Date()).getDay(); return w === 6 ? 'long' : w === 0 ? 'secret' : 'medium'; }
+  function dailyUnlocked() { return !!save.stars[DAILY_UNLOCK] || !!save.dailyForce; }
+  function buildDaily(day) {
+    var kind = dailyKind(), r = rng(dayHash(day));
+    var pool = LEVELS.filter(function (l) { return kind === 'long' ? levelHasOrder(l) : (!levelHasOrder(l) && l.id >= 11 && l.id <= 24); });
+    var base = pool[Math.floor(r() * pool.length)], perm = [], k;
+    for (k = 1; k <= 12; k++) perm.push(k);
+    for (k = perm.length - 1; k > 0; k--) { var j = Math.floor(r() * (k + 1)), t = perm[k]; perm[k] = perm[j]; perm[j] = t; }
+    function mp(v) { return perm[v - 1]; }
+    function cc(c) { var o = JSON.parse(JSON.stringify(c)); o.flowers = o.flowers.map(mp); if (o.target) o.target = mp(o.target); if (o.pattern) o.pattern = o.pattern.map(mp); return o; }
+    var lv = JSON.parse(JSON.stringify(base)); lv.cords = base.cords.map(cc); lv.queue = base.queue.map(cc); lv.id = DAILY_ID; lv.name = 'Daily Bouquet ' + day;
+    return lv;
+  }
+  function startDaily() {
+    var lv = buildDaily(today()); ALL = ALL.filter(function (l) { return l.id !== DAILY_ID; }); ALL.push(lv); start(DAILY_ID);
+  }
+  function daysBetween(a, b) { return Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000); }
+  function completeDaily() {
+    var d = save.daily, t = today(), msg = '';
+    if (d.last === t) return 'Today\u2019s bouquet is already counted. Streak ' + d.current + '.';
+    var used = false;
+    if (d.last) {
+      var gap = daysBetween(d.last, t);
+      if (gap === 1) d.current++;
+      else if (gap > 1) { var missed = gap - 1; if (d.freezes >= missed) { d.freezes -= missed; d.current++; used = true; } else d.current = 1; }
+    } else d.current = 1;
+    d.last = t; d.best = Math.max(d.best, d.current); d.played++; if (d.played % 7 === 0) d.freezes++;
+    msg = 'Streak ' + d.current + (used ? ' (a freeze covered a missed day)' : '') + '. Freezes: ' + d.freezes + '.';
+    if (dailyKind() === 'secret') { var m = SECRETS[dayHash(t) % SECRETS.length]; d.secrets++; msg += ' Secret message: \u201c' + m + '\u201d'; }
+    return msg;
+  }
+  function openDaily() {
+    var d = save.daily, b = $('dailyBody'), t = today(), kind = dailyKind();
+    var done = d.last === t, unl = dailyUnlocked();
+    var kn = kind === 'long' ? 'Saturday: a longer pattern order' : kind === 'secret' ? 'Sunday: a secret message' : 'A medium bouquet';
+    b.innerHTML = '<div class="bd" style="background:var(--cream);border-radius:20px;padding:16px 18px"><b style="font-size:17px">' + t + '</b><i>' + kn + '</i><br><b style="font-size:20px">Streak ' + d.current + '</b><i>Best ' + d.best + ' \u00b7 Freezes ' + d.freezes + ' (one earned every 7 dailies)</i></div>';
+    var p = document.createElement('p'); p.className = 'bdnote';
+    if (!unl) { p.textContent = 'Daily Bouquet opens after you clear Level ' + DAILY_UNLOCK + '.'; b.appendChild(p); var u = document.createElement('button'); u.className = 'link'; u.textContent = 'Unlock for testing'; u.onclick = function () { save.dailyForce = true; persist(); openDaily(); }; b.appendChild(u); }
+    else { var pb = document.createElement('button'); pb.className = 'big'; pb.textContent = done ? 'Play again (streak already counted)' : 'Play today\u2019s bouquet'; pb.onclick = startDaily; b.appendChild(pb); p.textContent = 'Same puzzle for everyone today. Playing it once a day keeps your streak.'; b.appendChild(p); }
+    $('dailySub').textContent = done ? 'Done today' : 'Today\u2019s bouquet is ready'; show('daily');
+  }
+  $('dailyHome').onclick = showHome; $('navDaily').onclick = openDaily; $('mDaily').onclick = openDaily;
   $('bdHome').onclick = showHome; $('navAlbum').onclick = openBadges; $('mAlbum').onclick = openBadges;
   $('next').onclick = function () { start(game.level.id + 1); };
   $('replay').onclick = function () { start(game.level.id); };
