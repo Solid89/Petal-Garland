@@ -128,11 +128,11 @@
     names.forEach(function (nm, i) { var im = new Image(); im.onload = function () { ims[i] = im; if (++n === names.length) draw(); }; im.onerror = function () { ims[i] = im; if (++n === names.length) draw(); }; im.src = art(nm); });
     return null;
   }
-  function bgbImage() { return 'radial-gradient(ellipse at 50% 46%, rgba(0,0,0,0) 52%, var(--vg) 100%)' + (wmUrl ? ', url(' + wmUrl + ')' : ''); }
+  function bgbImage() { return 'radial-gradient(ellipse at 50% 46%, rgba(0,0,0,0) 52%, var(--vg) 100%)'; }
   function setBackdrop(screen, mode) {
     var paint = mode === 'paint' || screen === 'map' || screen === 'title', board = !paint && screen === 'game', on = save.backdrop !== false;
     var el = $('bgw'); el.style.backgroundImage = 'url(' + BG1 + ')'; el.classList.toggle('on', on && paint);
-    var b = $('bgb'); if (board && on) { var id = game ? game.level.id : 1; if (id >= 9000) id = 1; var t = TINT[worldOf(id)]; b.style.backgroundColor = t[0]; b.style.setProperty('--vg', t[1] + 'cc'); if (!wmUrl) watermark(); b.style.backgroundImage = bgbImage(); }
+    var b = $('bgb'); if (board && on) { var id = game ? game.level.id : 1; if (id >= 9000) id = 1; var t = TINT[worldOf(id)]; b.style.backgroundColor = t[0]; b.style.setProperty('--vg', t[1] + 'cc'); b.style.backgroundImage = bgbImage(); }
     b.classList.toggle('on', board && on);
   }
   var BG1 = 'art/bg-w1.jpg';
@@ -293,28 +293,37 @@
       N.push({ el: el, x: pos[i].x, y: pos[i].y, vx: 0, vy: 0, rot: 0 });
     });
     g.last = performance.now();
+    // Hold / settle: the head follows the finger with a critically damped SmoothDamp (velocity-capped, no overshoot);
+    // every other flower hangs at a fixed distance (the rope never stretches) and leans with a smoothed, overshoot-free angle.
+    g.ang = []; for (i = 0; i <= N.length; i++) g.ang.push(0);
+    function smoothDamp(cur, target, vel, dtS) {
+      var st = 0.065, om = 2 / st, x = om * dtS, ex = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), maxC = 2600 * st;
+      var ch = Math.max(-maxC, Math.min(maxC, cur - target)), tg = cur - ch, tmp = (vel + om * ch) * dtS;
+      return { v: (vel - om * tmp) * ex, p: tg + (ch + tmp) * ex };
+    }
     function frame(now) {
-      var dt = Math.min(2.5, (now - g.last) / 16.67); g.last = now;
-      var tx, ty, k, damp, n;
+      var dt = Math.min(2.5, (now - g.last) / 16.67), dtS = Math.min(0.05, Math.max(0.001, (now - g.last) / 1000)); g.last = now;
+      var n;
+      if (g.mode === 'land') {
+        for (i = 0; i < N.length; i++) {
+          n = N[i];
+          var lt = Math.max(0, Math.min(1, (now - g.t0) / g.dur)), le = 1 - Math.pow(1 - lt, 3.2);
+          n.x = n.sx + (g.targets[i].x - n.sx) * le; n.y = n.sy + (g.targets[i].y - n.sy) * le; n.vx = n.vy = 0; n.rot = n.sr * (1 - le);
+        }
+      } else {
+        var h = N[0], tx = g.mode === 'hold' ? g.ptr.x : g.targets[0].x, ty = g.mode === 'hold' ? g.ptr.y + 14 : g.targets[0].y;
+        var rx0 = smoothDamp(h.x, tx, h.vx * 1000, dtS), ry0 = smoothDamp(h.y, ty, h.vy * 1000, dtS);
+        h.x = rx0.p; h.y = ry0.p; h.vx = rx0.v / 1000; h.vy = ry0.v / 1000;
+        var lean = g.mode === 'hold' ? Math.max(-0.45, Math.min(0.45, -h.vx * 1000 / 2200)) : 0;
+        for (i = 1; i <= N.length; i++) {
+          var ta = i === 1 ? lean : g.ang[i - 1];
+          g.ang[i] += (ta - g.ang[i]) * (1 - Math.exp(-dtS / (0.04 + 0.012 * i)));
+          if (i < N.length) { N[i].x = N[i - 1].x + pitch * Math.sin(g.ang[i]); N[i].y = N[i - 1].y + pitch * Math.cos(g.ang[i]); N[i].vx = N[i].vy = 0; }
+        }
+        for (i = 0; i < N.length; i++) N[i].rot = -g.ang[Math.min(N.length, i + 1)] * 57.3 * 0.8;
+      }
       for (i = 0; i < N.length; i++) {
         n = N[i];
-        if (g.mode === 'land') {
-          var lt = Math.max(0, Math.min(1, (now - g.t0 - i * g.stag) / g.dur)), le = 1 - Math.pow(1 - lt, 3.2);
-          n.x = n.sx + (g.targets[i].x - n.sx) * le; n.y = n.sy + (g.targets[i].y - n.sy) * le; n.vx = n.vy = 0; n.rot = n.sr * (1 - le);
-          continue;
-        }
-        if (g.mode === 'hold') {
-          if (i === 0) { tx = g.ptr.x; ty = g.ptr.y + 14; k = 0.30; damp = 0.74; }
-          else { tx = N[i - 1].x; ty = N[i - 1].y + pitch; k = 0.22 + 0.02 * i; damp = 0.80; }
-        } else { tx = g.targets[i].x; ty = g.targets[i].y; k = 0.24; damp = 0.70; }
-        n.vx = (n.vx + (tx - n.x) * k * dt) * Math.pow(damp, dt); n.vy = (n.vy + (ty - n.y) * k * dt) * Math.pow(damp, dt);
-        n.x += n.vx * dt; n.y += n.vy * dt;
-      }
-      for (i = 0; i < N.length; i++) {          // tilt follows the lag between a flower and the one above it
-        n = N[i];
-        var ref = i === 0 ? { x: n.x - n.vx * 2.2, y: n.y - pitch } : N[i - 1];
-        var tilt = Math.atan2(n.x - ref.x, Math.max(10, n.y - ref.y)) * 57.3 * 0.9 + (i === 0 ? n.vx * 0.9 : 0);
-        if (g.mode !== 'land') n.rot += (Math.max(-32, Math.min(32, tilt)) - n.rot) * 0.5;
         n.el.style.transform = 'translate(' + (n.x - flSize / 2) + 'px,' + (n.y - flSize / 2) + 'px) rotate(' + n.rot.toFixed(1) + 'deg)';
         // rope from this flower to the next (or a tail below the last)
         var nx, ny;
@@ -326,7 +335,7 @@
       }
       if (g.mode === 'land' && now - g.t0 >= g.dur + (N.length - 1) * g.stag) return g.finish();
       if (g.mode === 'settle') {
-        var still = N.every(function (m, j) { return Math.hypot(m.x - g.targets[j].x, m.y - g.targets[j].y) < 1.2 && Math.hypot(m.vx, m.vy) < 0.6; });
+        var still = N.every(function (m, j) { return Math.hypot(m.x - g.targets[j].x, m.y - g.targets[j].y) < 1.5; }) && Math.hypot(N[0].vx, N[0].vy) < 0.03;
         if (still || now - g.t0 > 700 * Math.max(0.2, SPD)) return g.finish();
       }
       g.raf = requestAnimationFrame(frame);
@@ -336,7 +345,7 @@
       g.mode = 'land'; g.targets = targets; g.done = done; g.t0 = performance.now(); setTimeout(function () { sfx('drop'); }, Math.max(60, (300 + 0.5 * 200) * Math.max(0.05, SPD)));
       var far = 0; N.forEach(function (m, j) { m.sx = m.x; m.sy = m.y; m.sr = m.rot; far = Math.max(far, Math.hypot(targets[j].x - m.x, targets[j].y - m.y)); });
       g.dur = (300 + Math.min(260, far * 0.8)) * Math.max(0.05, SPD);
-      g.stag = 34 * Math.max(0.05, SPD);
+      g.stag = 0;
     };
     g.settle = function (targets, done) { g.mode = 'settle'; g.targets = targets; g.done = done; g.t0 = performance.now(); };
     g.finish = function () {
