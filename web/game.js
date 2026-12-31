@@ -45,7 +45,7 @@
   function art(name) { return (window.PG_ART && window.PG_ART[name]) || 'art/' + name + '.png'; }
   function img(src, cls) { var im = document.createElement('img'); im.src = src; if (cls) im.className = cls; return im; }
   // Hidden mystery buds show as a green bud; frozen flowers as the snowflake flower (species unknown until they thaw).
-  function flowerArt(f, hidden, frozen) { return frozen ? art('04-snowflake-flower') : (hidden ? art('04-bud-green') : art('04-flower-' + E.FLOWERS[f])); }
+  function flowerArt(f, hidden, frozen, vine) { return vine ? art('pv-vine-lock') : frozen ? art('04-snowflake-flower') : (hidden ? art('04-bud-green') : art('04-flower-' + E.FLOWERS[f])); }
   function potKey(c) {
     if (c.kind === 'colored') return E.FLOWERS[c.target];
     return c.kind === 'order' ? 'gold-heart' : (c.kind === 'bonus' ? 'white-blank' : 'grey-plain');
@@ -117,7 +117,7 @@
   // ---- screens ----
   function show(id) { ['title', 'game', 'levels', 'map', 'badges', 'shop', 'gift', 'daily'].forEach(function (s) { $(s).classList.toggle('hidden', s !== id); }); }
   function buildLevels() {
-    [['grid', LEVELS], ['grid2', PREVIEWS.filter(function (l) { return l.id < 90; })], ['grid3', PREVIEWS.filter(function (l) { return l.id >= 90; })]].forEach(function (pair) {
+    [['grid', LEVELS], ['grid2', PREVIEWS.filter(function (l) { return l.id < 50; })], ['grid4', PREVIEWS.filter(function (l) { return l.id >= 60 && l.id < 90; })], ['grid3', PREVIEWS.filter(function (l) { return l.id >= 90; })]].forEach(function (pair) {
       var g = $(pair[0]); g.innerHTML = '';
       pair[1].forEach(function (l) {
         var b = document.createElement('button'); b.className = levelHasOrder(l) ? 'ord' : '';
@@ -194,9 +194,10 @@
       var fl = div('fl'); fl.style.setProperty('--k', k); fl.dataset.slot = i; fl.dataset.idx = k;
       if (sel && sel.slot === i && k >= sel.idx) fl.classList.add('sel');
       if (pendingHide[i + ':' + k]) fl.classList.add('hide');
-      var z = c.frozen[k] > 0, hd = !!c.hidden[k];
-      fl.appendChild(img(flowerArt(f, hd, z)));
-      if (z) { fl.classList.add('frozen'); var cd = div('cd'); cd.textContent = c.frozen[k]; fl.appendChild(cd); }
+      var z = c.frozen[k] > 0, vn = c.frozen[k] >= 900, hd = !!c.hidden[k];
+      fl.appendChild(img(flowerArt(f, hd, z, vn)));
+      if (vn) fl.classList.add('vine');
+      else if (z) { fl.classList.add('frozen'); var cd = div('cd'); cd.textContent = c.frozen[k]; fl.appendChild(cd); }
       cord.appendChild(fl);
     });
     col.appendChild(cord);
@@ -330,9 +331,10 @@
   function reasonText(err, slot, idx) {
     sfx('no');
     if (err === 'frozen') {
-      var c = game.state.slots[slot], m = 99;
-      if (c) c.frozen.forEach(function (z, j) { if (z > 0 && j >= idx) m = Math.min(m, z); });
-      if (m === 99) game.state.slots.forEach(function (c2) { if (c2) c2.frozen.forEach(function (z) { if (z > 0) m = Math.min(m, z); }); });
+      var c = game.state.slots[slot], m = 99, vn = false;
+      if (c) c.frozen.forEach(function (z, j) { if (z >= 900 && j >= idx) vn = true; else if (z > 0 && j >= idx) m = Math.min(m, z); });
+      if (m === 99 && !vn) game.state.slots.forEach(function (c2) { if (c2) c2.frozen.forEach(function (z) { if (z >= 900) vn = true; else if (z > 0) m = Math.min(m, z); }); });
+      if (vn && m === 99) return 'Vine-locked! Complete an order to free it.';
       return m === 99 ? 'Frozen flowers can\u2019t be moved or covered.' : 'Frozen! It thaws in ' + m + (m === 1 ? ' move.' : ' moves.');
     }
     return REASONS[err];
@@ -386,7 +388,7 @@
   // Mystery bud blooms / frozen flower shatters (ice shards), at the flower's place.
   function playEvents(evs) {
     evs.forEach(function (e) {
-      delete pendingHide[e.slot + ':' + e.idx]; if (e.type === 'bloom') { save.blooms++; persist(); sfx('bloom'); } else sfx('ice');
+      delete pendingHide[e.slot + ':' + e.idx]; if (e.type === 'bloom') { save.blooms++; persist(); sfx('bloom'); } else if (e.type === 'unlock') { save.vines = (save.vines || 0) + 1; persist(); sfx('bloom'); } else sfx('ice');
       var el = document.querySelector('.fl[data-slot="' + e.slot + '"][data-idx="' + e.idx + '"]'); if (!el) return;
       el.classList.remove('hide'); el.classList.add('bloom'); setTimeout(function () { el.classList.remove('bloom'); }, T(700));
       var r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
@@ -716,7 +718,7 @@
     ['Par Florist 10', function () { return Object.keys(save.sets.par).length; }, 10], ['Par Florist 50', function () { return Object.keys(save.sets.par).length; }, 50],
     ['Steady Hands (25 no-undo)', function () { return Object.keys(save.sets.nu).length; }, 25], ['No Extra Room (25 no-spool)', function () { return Object.keys(save.sets.ns).length; }, 25],
     ['Perfect World', function () { return LEVELS.filter(function (l) { return save.stars[l.id] === 3; }).length; }, LEVELS.length], ['Master Florist (all 8 worlds perfect)', function () { return 0; }, 8],
-    ['Bloom 100 Buds', function () { return save.blooms; }, 100], ['Untie 50 Vine', function () { return 0; }, 50], ['Work 25 Knotted', function () { return 0; }, 25],
+    ['Bloom 100 Buds', function () { return save.blooms; }, 100], ['Untie 50 Vine', function () { return save.vines || 0; }, 50], ['Work 25 Knotted', function () { return 0; }, 25],
     ['Collect 6 Species', function () { return Object.keys(save.sets.species).length; }, 6], ['Collect 12 Species', function () { return Object.keys(save.sets.species).length; }, 12],
     ['4 Thank-You Notes', function () { return Object.keys(save.sets.thanks).length; }, 4], ['8 Thank-You Notes', function () { return Object.keys(save.sets.thanks).length; }, 8], ['10 Secret Messages', function () { return save.daily.secrets; }, 10],
     ['Daily Bouquet 7', function () { return save.daily.best; }, 7], ['Daily Bouquet 30', function () { return save.daily.best; }, 30], ['First Weekly Garland', function () { return save.weekly.count; }, 1],

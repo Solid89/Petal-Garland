@@ -215,3 +215,4 @@ footer { width:100%; display:flex; justify-content:center; gap:14px; padding:6px
 
 .custimg { height:110px; } #customer p { font-size:14px; margin:4px 0; } .custpat { display:flex; justify-content:center; gap:4px; margin:6px 0; } .custpat img { height:40px; }
 .thanks { font-style:italic; font-size:13px; background:var(--cream); border-radius:12px; padding:6px 10px; margin:6px 0 0; }
+.fl.vine img { filter:none; }

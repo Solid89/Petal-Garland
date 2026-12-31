@@ -67,6 +67,8 @@ public struct Cord: Hashable, Codable, Sendable {
     public func isHidden(_ i: Int) -> Bool { hidden.indices.contains(i) && hidden[i] }
     public func freeze(_ i: Int) -> Int { frozen.indices.contains(i) ? frozen[i] : 0 }
     public var hasFrozen: Bool { frozen.contains { $0 > 0 } }
+    /// A vine-locked flower is a frozen flower whose countdown never ticks; completing any order frees it.
+    public static let vine = 900
 
     /// Removes `index...` and returns the flowers with their flags.
     mutating func take(from index: Int) -> (flowers: [Flower], hidden: [Bool], frozen: [Int]) {
@@ -200,6 +202,7 @@ public struct BoardState: Hashable, Codable, Sendable {
             for i in slots.indices {
                 guard let c = slots[i], c.isReady, let t = c.target ?? c.pattern?.first else { continue }
                 done.append(t)
+                if c.kind == .order { unlockVines() }
                 completed += 1
                 slots[i] = queue.isEmpty ? nil : queue.removeFirst()
                 again = true
@@ -209,11 +212,23 @@ public struct BoardState: Hashable, Codable, Sendable {
         return done
     }
 
+    /// Completing an order frees every vine-locked flower on the board and in the queue; each becomes its flower.
+    mutating func unlockVines() {
+        func free(_ c: inout Cord) {
+            for j in c.frozen.indices where c.frozen[j] >= Cord.vine {
+                c.frozen[j] = 0
+                if c.hidden.indices.contains(j) { c.hidden[j] = false }
+            }
+        }
+        for i in slots.indices { if var c = slots[i], c.frozen.contains(where: { $0 >= Cord.vine }) { free(&c); slots[i] = c } }
+        for i in queue.indices { free(&queue[i]) }
+    }
+
     /// Every successful move melts each frozen flower one step; at zero it thaws (ice shards in the UI).
     mutating func tickFrozen() {
         for i in slots.indices {
             guard var c = slots[i], c.hasFrozen else { continue }
-            for j in c.frozen.indices where c.frozen[j] > 0 {
+            for j in c.frozen.indices where c.frozen[j] > 0 && c.frozen[j] < Cord.vine {
                 c.frozen[j] -= 1
                 if c.frozen[j] == 0, c.hidden.indices.contains(j) { c.hidden[j] = false }
             }

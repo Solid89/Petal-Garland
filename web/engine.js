@@ -64,6 +64,7 @@
         var c = s.slots[i];
         if (!c || !isReady(c)) continue;
         done.push({ slot: i, kind: c.kind, target: c.kind === 'order' ? c.pattern[0] : c.target });
+        if (c.kind === 'order') unlockVines(s);
         s.completed++;
         s.slots[i] = s.queue.length ? s.queue.shift() : null;
         again = true; break;
@@ -80,11 +81,18 @@
     if (b.frozen.length || bz.some(function (z) { return z > 0; })) { while (b.frozen.length < before) b.frozen.push(0); for (var k = 0; k < n; k++) b.frozen.push(bz[k] || 0); }
     Array.prototype.push.apply(b.flowers, bunch);
   }
+  // Vine-locked flowers are frozen flowers whose countdown never ticks; completing any order frees them all (each becomes its flower).
+  var VINE = 900;
+  function unlockVines(s) {
+    function free(c, i) { for (var j = 0; j < c.frozen.length; j++) if (c.frozen[j] >= VINE) { c.frozen[j] = 0; if (c.hidden.length > j) c.hidden[j] = false; if (i >= 0) s.events.push({ type: 'unlock', slot: i, idx: j }); } }
+    s.slots.forEach(function (c, i) { if (c) free(c, i); });
+    s.queue.forEach(function (c) { free(c, -1); });
+  }
   // Every successful move melts each frozen flower one step; at zero it thaws. Events feed the UI (ice shards).
   function tickFrozen(s) {
     s.slots.forEach(function (c, i) {
       if (!c || !hasFrozen(c)) return;
-      for (var j = 0; j < c.frozen.length; j++) if (c.frozen[j] > 0) {
+      for (var j = 0; j < c.frozen.length; j++) if (c.frozen[j] > 0 && c.frozen[j] < VINE) {
         c.frozen[j]--;
         if (c.frozen[j] === 0) { if (c.hidden.length > j) c.hidden[j] = false; s.events.push({ type: 'thaw', slot: i, idx: j }); }
       }

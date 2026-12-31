@@ -44,14 +44,15 @@ for n in 1...30 {
 // Mechanic previews: Summer Market 31-40 (mystery buds) and Winter Greenhouse 91-100 (frozen flowers).
 var previews: [LevelData] = []
 if CommandLine.arguments.count > 3 {
-    func pspec(_ id: Int, world: String, buds: Int, frozen: Int) -> LevelSpec {
+    func pspec(_ id: Int, world: String, buds: Int, frozen: Int, vines: Int = 0) -> LevelSpec {
         let k = id % 10
         let cap = frozen > 0 ? 4 : 4
         let sp = Array((palette + [.marigold]).prefix(5 + (k > 6 ? 1 : 0)))
         return LevelSpec(id: id, name: "\(world) \(id)", capacity: cap, species: sp, onBoard: 6, queued: 1, emptySpools: 2,
-                         ordered: k % 3 == 1, minPar: 6, maxPar: 80, buds: buds, frozen: frozen, frozenMoves: (5 + k / 3)...(8 + k / 3))
+                         ordered: vines > 0 || k % 3 == 1, minPar: 6, maxPar: 80, buds: buds, frozen: frozen, frozenMoves: (5 + k / 3)...(8 + k / 3), vines: vines)
     }
     for id in 31...40 { previews.append(contentsOf: genPreview(pspec(id, world: "Summer Market", buds: 2 + (id - 31) / 2, frozen: 0))) }
+    for id in 61...70 { previews.append(contentsOf: genPreview(pspec(id, world: "Autumn Harvest", buds: 0, frozen: 0, vines: 1 + (id - 61) / 3))) }
     for id in 91...100 { previews.append(contentsOf: genPreview(pspec(id, world: "Winter Greenhouse", buds: 0, frozen: 1 + (id - 91) / 4))) }
     try enc0().encode(previews).write(to: URL(fileURLWithPath: CommandLine.arguments[3]))
     print("wrote previews \(CommandLine.arguments[3])")

@@ -145,6 +145,20 @@ final class CoreTests: XCTestCase {
         XCTAssertNil(s.check(Move(from: 0, index: 1, to: 2)))                    // free to move now
     }
 
+    func testVineLockedFlowerNeverThawsByMovesAndFreesOnOrderCompletion() throws {
+        var a = plain(6, [.rose, .daisy]); a.frozen = [0, Cord.vine]; a.hidden = [false, true]
+        let order = Cord(kind: .order, capacity: 2, flowers: [.tulip], pattern: [.tulip, .tulip])
+        var s = state([a, order, plain(6, [.tulip]), plain(6)])
+        XCTAssertEqual(s.check(Move(from: 0, index: 1, to: 3)), .frozen)          // vine-locked: can't be grabbed
+        for _ in 0..<3 { try s.apply(Move(from: 2, index: 0, to: 3)); try s.apply(Move(from: 3, index: 0, to: 2)) }
+        XCTAssertEqual(s.slots[0]!.freeze(1), Cord.vine)                           // moves never melt a vine
+        XCTAssertTrue(s.slots[0]!.isHidden(1))
+        try s.apply(Move(from: 2, index: 0, to: 1))                                // completes the order
+        XCTAssertEqual(s.slots[0]!.freeze(1), 0)
+        XCTAssertFalse(s.slots[0]!.isHidden(1))
+        XCTAssertNil(s.check(Move(from: 0, index: 1, to: 3)))
+    }
+
     func testFrozenSurvivesUndo() throws {
         var a = plain(6, [.rose, .daisy]); a.frozen = [0, 3]; a.hidden = [false, true]
         let lvl = LevelData(id: 1, name: "t", capacity: 6, cords: [colored(.rose, 6), a, plain(6, [.tulip]), plain(6)], par: 9)
@@ -163,6 +177,7 @@ final class CoreTests: XCTestCase {
         }
         XCTAssertTrue(previews.contains { $0.cords.contains { $0.hidden.contains(true) } })
         XCTAssertTrue(previews.contains { $0.cords.contains { $0.hasFrozen } })
+        XCTAssertTrue(previews.contains { $0.cords.contains { $0.frozen.contains(Cord.vine) } })
     }
 
     func testGameUndoAndStars() throws {

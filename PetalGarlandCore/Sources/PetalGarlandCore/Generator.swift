@@ -29,10 +29,12 @@ public struct LevelSpec: Sendable {
     /// Frozen flowers on the opening board and their thaw countdowns (moves).
     public var frozen: Int = 0
     public var frozenMoves: ClosedRange<Int> = 5...8
+    /// Vine-locked flowers (freed when any order is completed, so the level needs an order).
+    public var vines: Int = 0
     public init(id: Int, name: String, capacity: Int, species: [Flower], onBoard: Int, queued: Int,
                 emptySpools: Int, ordered: Bool, minPar: Int = 0, maxPar: Int = 40,
-                buds: Int = 0, frozen: Int = 0, frozenMoves: ClosedRange<Int> = 5...8) {
-        self.buds = buds; self.frozen = frozen; self.frozenMoves = frozenMoves
+                buds: Int = 0, frozen: Int = 0, frozenMoves: ClosedRange<Int> = 5...8, vines: Int = 0) {
+        self.vines = vines; self.buds = buds; self.frozen = frozen; self.frozenMoves = frozenMoves
         self.id = id; self.name = name; self.capacity = capacity; self.species = species
         self.onBoard = onBoard; self.queued = queued; self.emptySpools = emptySpools
         self.ordered = ordered; self.minPar = minPar; self.maxPar = maxPar
@@ -111,6 +113,18 @@ public enum Generator {
                     if board[ci].frozen.isEmpty { board[ci].frozen = Array(repeating: 0, count: board[ci].flowers.count) }
                     if board[ci].hidden.isEmpty { board[ci].hidden = Array(repeating: false, count: board[ci].flowers.count) }
                     board[ci].frozen[fi] = Int.random(in: spec.frozenMoves, using: &rng)
+                    board[ci].hidden[fi] = true
+                }
+            }
+            if spec.vines > 0 {
+                guard board.contains(where: { $0.kind == .order }) else { continue }
+                var spots: [(Int, Int)] = []
+                for (ci, c) in board.enumerated() where c.kind != .order { for fi in 0..<max(0, c.flowers.count - 1) where !c.isHidden(fi) && c.freeze(fi) == 0 { spots.append((ci, fi)) } }
+                spots.shuffle(using: &rng)
+                for (ci, fi) in spots.prefix(spec.vines) {
+                    if board[ci].frozen.isEmpty { board[ci].frozen = Array(repeating: 0, count: board[ci].flowers.count) }
+                    if board[ci].hidden.isEmpty { board[ci].hidden = Array(repeating: false, count: board[ci].flowers.count) }
+                    board[ci].frozen[fi] = Cord.vine
                     board[ci].hidden[fi] = true
                 }
             }

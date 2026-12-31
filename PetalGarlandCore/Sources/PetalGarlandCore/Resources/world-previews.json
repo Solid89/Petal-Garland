@@ -1220,6 +1220,1304 @@
           4,
           3,
           4,
+          5
+        ],
+        "kind" : "colored",
+        "target" : 5
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          5,
+          5,
+          5
+        ],
+        "kind" : "colored",
+        "target" : 3
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          5,
+          4,
+          3
+        ],
+        "frozen" : [
+          900,
+          0,
+          0,
+          0
+        ],
+        "hidden" : [
+          true,
+          false,
+          false,
+          false
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          4,
+          2,
+          2
+        ],
+        "kind" : "colored",
+        "target" : 4
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "order",
+        "pattern" : [
+          2,
+          2,
+          5,
+          3
+        ]
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3,
+          3,
+          2,
+          3
+        ],
+        "kind" : "colored",
+        "target" : 5
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          2,
+          4,
+          2
+        ],
+        "kind" : "colored",
+        "target" : 4
+      }
+    ],
+    "id" : 61,
+    "name" : "Autumn Harvest 61",
+    "par" : 27,
+    "queue" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          4,
+          5,
+          2
+        ],
+        "kind" : "colored",
+        "target" : 2
+      }
+    ],
+    "solvableWithoutExtra" : true
+  },
+  {
+    "capacity" : 4,
+    "cords" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3,
+          2,
+          1,
+          5
+        ],
+        "kind" : "colored",
+        "target" : 4
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "order",
+        "pattern" : [
+          5,
+          5,
+          2,
+          5
+        ]
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          2,
+          5,
+          5,
+          2
+        ],
+        "kind" : "colored",
+        "target" : 1
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3,
+          4,
+          1,
+          1
+        ],
+        "kind" : "colored",
+        "target" : 1
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          1,
+          3,
+          5,
+          4
+        ],
+        "kind" : "colored",
+        "target" : 2
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          5,
+          2,
+          2
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          3,
+          1,
+          5
+        ],
+        "frozen" : [
+          0,
+          0,
+          900,
+          0
+        ],
+        "hidden" : [
+          false,
+          false,
+          true,
+          false
+        ],
+        "kind" : "colored",
+        "target" : 3
+      }
+    ],
+    "id" : 62,
+    "name" : "Autumn Harvest 62",
+    "par" : 23,
+    "queue" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          1,
+          1,
+          1
+        ],
+        "kind" : "colored",
+        "target" : 5
+      }
+    ],
+    "solvableWithoutExtra" : true
+  },
+  {
+    "capacity" : 4,
+    "cords" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          4,
+          3,
+          2
+        ],
+        "kind" : "colored",
+        "target" : 1
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3,
+          1,
+          2,
+          5
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          1,
+          5,
+          3
+        ],
+        "kind" : "colored",
+        "target" : 3
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          2,
+          2,
+          1,
+          5
+        ],
+        "kind" : "colored",
+        "target" : 5
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "order",
+        "pattern" : [
+          2,
+          1,
+          2,
+          5
+        ]
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          2,
+          2,
+          2
+        ],
+        "kind" : "colored",
+        "target" : 2
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          1,
+          2,
+          1,
+          4
+        ],
+        "frozen" : [
+          0,
+          0,
+          900,
+          0
+        ],
+        "hidden" : [
+          false,
+          false,
+          true,
+          false
+        ],
+        "kind" : "colored",
+        "target" : 4
+      }
+    ],
+    "id" : 63,
+    "name" : "Autumn Harvest 63",
+    "par" : 23,
+    "queue" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          2,
+          3,
+          5,
+          2
+        ],
+        "kind" : "colored",
+        "target" : 2
+      }
+    ],
+    "solvableWithoutExtra" : true
+  },
+  {
+    "capacity" : 4,
+    "cords" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "order",
+        "pattern" : [
+          2,
+          3,
+          3,
+          4
+        ]
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          3,
+          2,
+          2
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3,
+          4,
+          2,
+          2
+        ],
+        "kind" : "colored",
+        "target" : 3
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          5,
+          3,
+          2
+        ],
+        "kind" : "colored",
+        "target" : 2
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          2,
+          4,
+          5,
+          3
+        ],
+        "frozen" : [
+          900,
+          0,
+          0,
+          0
+        ],
+        "hidden" : [
+          true,
+          false,
+          false,
+          false
+        ],
+        "kind" : "colored",
+        "target" : 3
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          5,
+          2,
+          3
+        ],
+        "kind" : "colored",
+        "target" : 5
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          2,
+          3,
+          4,
+          3
+        ],
+        "frozen" : [
+          0,
+          0,
+          900,
+          0
+        ],
+        "hidden" : [
+          false,
+          false,
+          true,
+          false
+        ],
+        "kind" : "colored",
+        "target" : 2
+      }
+    ],
+    "id" : 64,
+    "name" : "Autumn Harvest 64",
+    "par" : 24,
+    "queue" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          2,
+          3,
+          3,
+          3
+        ],
+        "kind" : "colored",
+        "target" : 4
+      }
+    ],
+    "solvableWithoutExtra" : true
+  },
+  {
+    "capacity" : 4,
+    "cords" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          1,
+          1,
+          2
+        ],
+        "kind" : "colored",
+        "target" : 3
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          1,
+          1,
+          3,
+          3
+        ],
+        "kind" : "colored",
+        "target" : 2
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          2,
+          4,
+          4,
+          2
+        ],
+        "kind" : "colored",
+        "target" : 3
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "order",
+        "pattern" : [
+          1,
+          4,
+          4,
+          4
+        ]
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          3,
+          3,
+          4
+        ],
+        "kind" : "colored",
+        "target" : 4
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          1,
+          4,
+          4,
+          2
+        ],
+        "frozen" : [
+          0,
+          900,
+          900,
+          0
+        ],
+        "hidden" : [
+          false,
+          true,
+          true,
+          false
+        ],
+        "kind" : "colored",
+        "target" : 1
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3,
+          4,
+          3,
+          4
+        ],
+        "kind" : "plain"
+      }
+    ],
+    "id" : 65,
+    "name" : "Autumn Harvest 65",
+    "par" : 26,
+    "queue" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3,
+          4,
+          3,
+          4
+        ],
+        "kind" : "colored",
+        "target" : 4
+      }
+    ],
+    "solvableWithoutExtra" : true
+  },
+  {
+    "capacity" : 4,
+    "cords" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          4,
+          5,
+          1
+        ],
+        "kind" : "colored",
+        "target" : 2
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          2,
+          3,
+          2,
+          3
+        ],
+        "frozen" : [
+          0,
+          900,
+          0,
+          0
+        ],
+        "hidden" : [
+          false,
+          true,
+          false,
+          false
+        ],
+        "kind" : "colored",
+        "target" : 3
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          1,
+          2,
+          1,
+          2
+        ],
+        "kind" : "colored",
+        "target" : 2
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          1,
+          3,
+          2
+        ],
+        "frozen" : [
+          900,
+          0,
+          0,
+          0
+        ],
+        "hidden" : [
+          true,
+          false,
+          false,
+          false
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          5,
+          3,
+          5
+        ],
+        "kind" : "colored",
+        "target" : 1
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          2,
+          4,
+          2,
+          3
+        ],
+        "kind" : "colored",
+        "target" : 4
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "order",
+        "pattern" : [
+          3,
+          4,
+          1,
+          4
+        ]
+      }
+    ],
+    "id" : 66,
+    "name" : "Autumn Harvest 66",
+    "par" : 30,
+    "queue" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          1,
+          5,
+          4,
+          2
+        ],
+        "kind" : "colored",
+        "target" : 5
+      }
+    ],
+    "solvableWithoutExtra" : true
+  },
+  {
+    "capacity" : 4,
+    "cords" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          1,
+          2,
+          2,
+          5
+        ],
+        "kind" : "colored",
+        "target" : 5
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "order",
+        "pattern" : [
+          6,
+          6,
+          3,
+          6
+        ]
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          5,
+          5,
+          1
+        ],
+        "frozen" : [
+          0,
+          900,
+          900,
+          0
+        ],
+        "hidden" : [
+          false,
+          true,
+          true,
+          false
+        ],
+        "kind" : "colored",
+        "target" : 1
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          6,
+          6,
+          6,
+          5
+        ],
+        "kind" : "colored",
+        "target" : 6
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          1,
+          5,
+          5,
+          2
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          2,
+          6,
+          4,
+          5
+        ],
+        "kind" : "colored",
+        "target" : 5
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          1,
+          3,
+          6,
+          4
+        ],
+        "frozen" : [
+          900,
+          0,
+          0,
+          0
+        ],
+        "hidden" : [
+          true,
+          false,
+          false,
+          false
+        ],
+        "kind" : "colored",
+        "target" : 4
+      }
+    ],
+    "id" : 67,
+    "name" : "Autumn Harvest 67",
+    "par" : 23,
+    "queue" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          6,
+          4,
+          6
+        ],
+        "kind" : "colored",
+        "target" : 2
+      }
+    ],
+    "solvableWithoutExtra" : true
+  },
+  {
+    "capacity" : 4,
+    "cords" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          2,
+          1,
+          5
+        ],
+        "kind" : "colored",
+        "target" : 5
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3,
+          5,
+          4,
+          2
+        ],
+        "frozen" : [
+          0,
+          0,
+          900,
+          0
+        ],
+        "hidden" : [
+          false,
+          false,
+          true,
+          false
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "order",
+        "pattern" : [
+          2,
+          5,
+          1,
+          1
+        ]
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          4,
+          3,
+          2
+        ],
+        "frozen" : [
+          0,
+          0,
+          900,
+          0
+        ],
+        "hidden" : [
+          false,
+          false,
+          true,
+          false
+        ],
+        "kind" : "colored",
+        "target" : 1
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          2,
+          1,
+          2,
+          4
+        ],
+        "kind" : "colored",
+        "target" : 2
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          1,
+          3,
+          1
+        ],
+        "kind" : "colored",
+        "target" : 3
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3,
+          5,
+          4,
+          5
+        ],
+        "frozen" : [
+          900,
+          0,
+          0,
+          0
+        ],
+        "hidden" : [
+          true,
+          false,
+          false,
+          false
+        ],
+        "kind" : "colored",
+        "target" : 5
+      }
+    ],
+    "id" : 68,
+    "name" : "Autumn Harvest 68",
+    "par" : 30,
+    "queue" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          1,
+          5,
+          1
+        ],
+        "kind" : "colored",
+        "target" : 4
+      }
+    ],
+    "solvableWithoutExtra" : true
+  },
+  {
+    "capacity" : 4,
+    "cords" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          3,
+          4,
+          1
+        ],
+        "kind" : "colored",
+        "target" : 5
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3,
+          2,
+          5,
+          1
+        ],
+        "kind" : "colored",
+        "target" : 1
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "order",
+        "pattern" : [
+          1,
+          1,
+          4,
+          4
+        ]
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          1,
+          4,
+          4,
+          4
+        ],
+        "kind" : "colored",
+        "target" : 4
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          5,
+          2,
+          4,
+          3
+        ],
+        "frozen" : [
+          900,
+          0,
+          0,
+          0
+        ],
+        "hidden" : [
+          true,
+          false,
+          false,
+          false
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          2,
+          5,
+          1
+        ],
+        "frozen" : [
+          900,
+          0,
+          0,
+          0
+        ],
+        "hidden" : [
+          true,
+          false,
+          false,
+          false
+        ],
+        "kind" : "colored",
+        "target" : 4
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          1,
+          5,
+          1,
+          4
+        ],
+        "frozen" : [
+          0,
+          0,
+          900,
+          0
+        ],
+        "hidden" : [
+          false,
+          false,
+          true,
+          false
+        ],
+        "kind" : "colored",
+        "target" : 2
+      }
+    ],
+    "id" : 69,
+    "name" : "Autumn Harvest 69",
+    "par" : 29,
+    "queue" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          4,
+          3,
+          2
+        ],
+        "kind" : "colored",
+        "target" : 3
+      }
+    ],
+    "solvableWithoutExtra" : true
+  },
+  {
+    "capacity" : 4,
+    "cords" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          2,
+          2,
+          4,
+          5
+        ],
+        "kind" : "colored",
+        "target" : 3
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          1,
+          5,
+          3,
+          4
+        ],
+        "frozen" : [
+          0,
+          900,
+          0,
+          0
+        ],
+        "hidden" : [
+          false,
+          true,
+          false,
+          false
+        ],
+        "kind" : "colored",
+        "target" : 4
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+
+        ],
+        "kind" : "order",
+        "pattern" : [
+          5,
+          3,
+          3,
+          3
+        ]
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3,
+          3,
+          1,
+          3
+        ],
+        "frozen" : [
+          0,
+          900,
+          900,
+          0
+        ],
+        "hidden" : [
+          false,
+          true,
+          true,
+          false
+        ],
+        "kind" : "colored",
+        "target" : 5
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          3,
+          1,
+          5,
+          1
+        ],
+        "kind" : "plain"
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          2,
+          4,
+          1,
+          4
+        ],
+        "kind" : "colored",
+        "target" : 2
+      },
+      {
+        "capacity" : 4,
+        "flowers" : [
+          1,
+          3,
+          3,
+          5
+        ],
+        "frozen" : [
+          0,
+          900,
+          0,
+          0
+        ],
+        "hidden" : [
+          false,
+          true,
+          false,
+          false
+        ],
+        "kind" : "colored",
+        "target" : 1
+      }
+    ],
+    "id" : 70,
+    "name" : "Autumn Harvest 70",
+    "par" : 26,
+    "queue" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          2,
+          1,
+          5,
+          1
+        ],
+        "kind" : "colored",
+        "target" : 1
+      }
+    ],
+    "solvableWithoutExtra" : true
+  },
+  {
+    "capacity" : 4,
+    "cords" : [
+      {
+        "capacity" : 4,
+        "flowers" : [
+          4,
+          3,
+          4,
           3
         ],
         "kind" : "colored",
